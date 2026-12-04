@@ -1,6 +1,6 @@
 import { SignInForm } from "@/components/AuthForms";
 
-export const metadata = { title: "Sign in · School Hub" };
+export const metadata = { title: "Sign in · Involved" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;

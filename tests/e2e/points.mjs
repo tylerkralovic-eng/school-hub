@@ -7,10 +7,11 @@ const { browser, newPhone } = await launch();
 const p = await newPhone();
 console.log("Points tracking");
 
-await step("family set up; Home invites tracking", async () => {
+await step("family set up; Family tab leads to points", async () => {
   await signUp(p, `pts-${uid()}@e2e.local`);
   await onboard(p, { family: "Points Family", kids: [["Everley", "2nd", "Frey Elementary"], ["Adler", "Pre-K", "Sunbrook"]] });
-  await p.getByRole("link", { name: "Points", exact: true }).first().click();
+  await p.getByRole("link", { name: "Family", exact: true }).first().click();
+  await p.getByRole("link", { name: "Points & prizes" }).click();
   await p.getByRole("link", { name: "Set it up" }).click();
   await p.waitForURL("**/points/setup");
 });

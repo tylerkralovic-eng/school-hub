@@ -22,7 +22,7 @@ export function SignInForm({ next, linkError }: { next?: string; linkError?: boo
       <SubmitButton className="w-full" pendingText="Signing in…">Sign in</SubmitButton>
       <div className="flex justify-between text-sm">
         <Link href="/forgot-password" className="text-slate-500 hover:text-slate-800">Forgot password?</Link>
-        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="font-medium text-indigo-600">Create account</Link>
+        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="font-medium text-brand-600">Create account</Link>
       </div>
     </form>
   );
@@ -44,7 +44,7 @@ export function SignUpForm({ next }: { next?: string }) {
       <SubmitButton className="w-full" pendingText="Creating account…">Create account</SubmitButton>
       <p className="text-center text-sm text-slate-500">
         Already have an account?{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-medium text-indigo-600">Sign in</Link>
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className="font-medium text-brand-600">Sign in</Link>
       </p>
     </form>
   );

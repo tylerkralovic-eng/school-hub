@@ -48,7 +48,7 @@ await step("answers flow naturally and skip what's already known", async () => {
 
 await step("with permission, schools are looked up and a summary is shown", async () => {
   await p.getByRole("button", { name: "Yes, look them up" }).click();
-  await p.getByRole("heading", { name: "Here's your School Hub" }).waitFor({ timeout: 60000 });
+  await p.getByRole("heading", { name: "Here's your Involved" }).waitFor({ timeout: 60000 });
   assert(await p.getByText("[Test] Maple Elementary").first().isVisible(), "school research missing");
   assert(await p.getByText(/3 dates/).first().isVisible(), "calendar dates missing");
   assert(await p.getByText(/Invite Morgan/).isVisible(), "invite missing");
@@ -65,7 +65,7 @@ await step("approve → live within seconds, with an invite link", async () => {
   assert(await p.getByRole("button", { name: "Link my phone" }).isVisible(), "one-tap texting missing");
   assert(inviteLink.includes("/invite/"), "no invite link");
   await p.screenshot({ path: SHOTS + "/chat-live.png", fullPage: true });
-  await p.getByRole("button", { name: "Open School Hub" }).click();
+  await p.getByRole("button", { name: "Open Involved" }).click();
   await p.waitForURL((u) => u.pathname === "/");
 });
 

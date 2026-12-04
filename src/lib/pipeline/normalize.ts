@@ -114,7 +114,7 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
 
     // Only real decisions become exceptions; other notes ride along in the details.
     const flagged = it.confidence === "low" || it.needs_parent === true || reasons.length > 0;
-    if (it.confidence === "low") reasons.push("The AI wasn't confident about this one");
+    if (it.confidence === "low") reasons.push("Check details");
     if (it.uncertainty && flagged) reasons.push(clip(it.uncertainty, 200)!);
     const note = it.uncertainty && !flagged ? `Note: ${clip(it.uncertainty, 300)}` : null;
 

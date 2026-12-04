@@ -48,11 +48,11 @@ export function SenderDiscovery({ hasRules }: { hasRules: boolean }) {
   return (
     <div className="space-y-3">
       <p className="text-[15px] text-slate-700">{list.length ? <>Checked {scanned} recent emails. These look like school — <b>uncheck anything that isn&apos;t</b>:</> : `Checked ${scanned} recent emails and didn't spot new school senders. You can add one by hand under Advanced settings.`}</p>
-      <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
+      <ul className="divide-y divide-line rounded-2xl border border-slate-200 bg-white">
         {list.map((s) => (
           <li key={s.pattern}>
             <label className="flex cursor-pointer items-start gap-3 px-3 py-2.5">
-              <input type="checkbox" checked={!!on[s.pattern]} onChange={(e) => setOn({ ...on, [s.pattern]: e.target.checked })} className="mt-1 h-5 w-5 accent-indigo-600" />
+              <input type="checkbox" checked={!!on[s.pattern]} onChange={(e) => setOn({ ...on, [s.pattern]: e.target.checked })} className="mt-1 h-5 w-5 accent-brand-600" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium text-slate-900">{s.platform_key ? platformName(s.platform_key) : s.name || s.address}{s.child_name ? <span className="font-normal text-slate-500"> · {s.child_name}</span> : null}</span>
                 <span className="block truncate text-xs text-slate-500">{s.pattern} · {s.count} {s.count === 1 ? "email" : "emails"} · {s.reason}</span>

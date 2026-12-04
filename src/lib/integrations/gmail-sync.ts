@@ -82,7 +82,7 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
 }
 
 /** Attachments + inline + web images as extraction inputs (type-checked, total size capped). */
-/** Keep the email's images with it so every parent can see them in School Hub. */
+/** Keep the email's images with it so every parent can see them in Involved. */
 export async function storeEmailImages(db: Db, familyId: string, documentId: string, files: { mime: string; base64: string }[]) {
   const paths: string[] = [];
   for (const [i, f] of files.slice(0, 6).entries()) {

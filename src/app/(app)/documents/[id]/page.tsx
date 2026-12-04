@@ -8,7 +8,7 @@ import { inboxLink } from "@/lib/server/items";
 import { fmt } from "@/lib/time";
 import { CHANNEL_LABELS } from "@/lib/types";
 
-export const metadata = { title: "Original · School Hub" };
+export const metadata = { title: "Original · Involved" };
 
 /** Shows the preserved original: image/PDF via a short-lived signed URL, or the message text. */
 export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {

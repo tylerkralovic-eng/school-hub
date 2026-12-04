@@ -42,7 +42,7 @@ export async function syncMeetingItems(db: Db, family: { id: string; timezone: s
         kind: "event" as const,
         category: "activity" as const,
         title: "Family meeting",
-        details: "Open this week's meeting deck in School Hub (Points → Family meeting).",
+        details: "Open this week's meeting deck in Involved (Points → Family meeting).",
         starts_at: w.start,
         ends_at: w.end,
         series: MEETING_SERIES,

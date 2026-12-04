@@ -22,12 +22,12 @@ export function PointsQuickRow({ ctx, systems, entries, today, childFilter }: { 
   const schoolDay = weekday(today) % 6 !== 0;
 
   return (
-    <section aria-labelledby="pts-h" className="rounded-3xl border border-slate-200/80 bg-white p-4">
+    <section aria-labelledby="pts-h" className="rounded-2xl border border-line bg-white p-4">
       <div className="mb-2 flex items-baseline justify-between">
         <h2 id="pts-h" className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">Points</h2>
-        <Link href="/points" className="text-sm font-medium text-indigo-600">Details</Link>
+        <Link href="/points" className="text-sm font-medium text-brand-600">Details</Link>
       </div>
-      <div className="divide-y divide-slate-100">
+      <div className="divide-y divide-line">
         {kids.map((kid) => {
           const s = systems.find((x) => x.child_id === kid.id)!;
           const shape = shapeOf(s);
@@ -49,7 +49,7 @@ export function PointsQuickRow({ ctx, systems, entries, today, childFilter }: { 
                     const e = mine.find((x) => x.day === d);
                     const c = e ? choiceFor(s, e) : undefined;
                     return (
-                      <span key={d} className={`flex w-7 flex-col items-center rounded-lg py-1 ${d === today ? "bg-indigo-50" : ""}`}>
+                      <span key={d} className={`flex w-7 flex-col items-center rounded-lg py-1 ${d === today ? "bg-brand-50" : ""}`}>
                         <Mark shape={shape} fill={c?.color} stroke={c?.stroke} count={shape === "dots" ? e?.count ?? null : undefined} max={s.count_max} size={18} label={`${d}: ${c?.label ?? "not logged"}`} />
                         <span className="text-[10px] text-slate-400">{DOW[weekday(d)]}</span>
                       </span>
@@ -62,7 +62,7 @@ export function PointsQuickRow({ ctx, systems, entries, today, childFilter }: { 
                   <CheckIn childId={kid.id} day={today} prompt={`How was ${kid.first_name}'s day?`} choices={clientChoices(s)} shape={shape} max={s.count_max} compact />
                 </div>
               )}
-              {!todayEntry && !due && schoolDay && <p className="mt-1.5 pl-11 text-xs text-slate-500">Check-in after pick-up ({hm(s.check_in_time)}) · <Link href="/points" className="font-medium text-indigo-600">log now</Link></p>}
+              {!todayEntry && !due && schoolDay && <p className="mt-1.5 pl-11 text-xs text-slate-500">Check-in after pick-up ({hm(s.check_in_time)}) · <Link href="/points" className="font-medium text-brand-600">log now</Link></p>}
             </div>
           );
         })}

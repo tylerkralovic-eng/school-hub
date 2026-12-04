@@ -3,7 +3,7 @@ import { Conversation } from "@/components/onboarding/Conversation";
 import { features } from "@/lib/env";
 import { getUser } from "@/lib/server/context";
 
-export const metadata = { title: "Let's set up School Hub" };
+export const metadata = { title: "Let's set up Involved" };
 export const maxDuration = 300;
 
 export default async function OnboardingPage() {

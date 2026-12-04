@@ -57,21 +57,21 @@ export function EnablePush({ time = "3:00 PM", variant = "card" }: { time?: stri
         {state === "on" ? <span className="font-semibold text-emerald-700">On</span>
           : state === "blocked" ? <span className="text-sm text-slate-500">Blocked in phone settings</span>
           : state === "install" ? <span className="text-sm text-slate-500">Add to Home Screen first</span>
-          : <button type="button" onClick={enable} disabled={busy} className="rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white">Turn on</button>}
+          : <button type="button" onClick={enable} disabled={busy} className="rounded-xl bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white">Turn on</button>}
       </div>
     );
   }
   if (state === "on") return <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-[15px] font-semibold text-emerald-800" role="status">You&apos;ll get a reminder at {time} ✓</p>;
   if (state === "blocked") return null;
   return (
-    <div className="rounded-3xl bg-indigo-50 p-4">
-      <p className="text-[16px] font-semibold text-indigo-950">Get a {time} pick-up reminder</p>
+    <div className="rounded-2xl bg-brand-50 p-4">
+      <p className="text-[16px] font-semibold text-brand-950">Get a {time} pick-up reminder</p>
       {state === "install" ? (
-        <p className="mt-1 text-[15px] text-indigo-900">Tap <b>Share</b> → <b>Add to Home Screen</b>, then open School Hub from there to turn it on.</p>
+        <p className="mt-1 text-[15px] text-brand-900">Tap <b>Share</b> → <b>Add to Home Screen</b>, then open Involved from there to turn it on.</p>
       ) : (
-        <button type="button" onClick={enable} disabled={busy} className="mt-3 h-11 w-full rounded-2xl bg-indigo-600 text-[15px] font-semibold text-white">{busy ? "Turning on…" : "Turn on"}</button>
+        <button type="button" onClick={enable} disabled={busy} className="mt-3 h-11 w-full rounded-2xl bg-brand-600 text-[15px] font-semibold text-white">{busy ? "Turning on…" : "Turn on"}</button>
       )}
-      <button type="button" onClick={dismiss} className="mt-2 w-full text-sm font-medium text-indigo-700">Not now</button>
+      <button type="button" onClick={dismiss} className="mt-2 w-full text-sm font-medium text-brand-700">Not now</button>
     </div>
   );
 }

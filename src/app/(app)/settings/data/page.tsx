@@ -3,7 +3,7 @@ import { ConfirmButton } from "@/components/ActionForm";
 import { Card, Notice, PageTitle, SectionHeader, buttonClass, inputClass } from "@/components/ui";
 import { requireFamily } from "@/lib/server/context";
 
-export const metadata = { title: "Your data · School Hub" };
+export const metadata = { title: "Your data · Involved" };
 
 export default async function DataPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
@@ -17,7 +17,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
       <section>
         <SectionHeader title="Export" />
         <Card className="p-4 text-sm text-slate-600">
-          <p>Download everything School Hub has stored for {ctx.family.name}: children, schools, events, tasks, sources and review history (JSON).</p>
+          <p>Download everything Involved has stored for {ctx.family.name}: children, schools, events, tasks, sources and review history (JSON).</p>
           <a href="/api/export" className={`${buttonClass.secondary} mt-3`}>Download my data</a>
         </Card>
       </section>
@@ -32,13 +32,13 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
               <label className="block text-xs font-medium">Type <b>{ctx.family.name}</b> to confirm
                 <input name="confirm" required className={`${inputClass} mt-1`} autoComplete="off" />
               </label>
-              <ConfirmButton message="Permanently delete your family's School Hub? This cannot be undone." className={buttonClass.danger}>Delete family workspace</ConfirmButton>
+              <ConfirmButton message="Permanently delete your family's Involved? This cannot be undone." className={buttonClass.danger}>Delete family workspace</ConfirmButton>
             </form>
           ) : null}
           <form action={deleteAccount} className="space-y-2 border-t border-slate-100 pt-4">
             <p className="font-semibold text-rose-700">Delete my account</p>
             <p>{owner ? "As the owner, deleting your account also deletes the family workspace (only possible when you're the only member)." : "Removes your login. Your family's shared data stays with the other parents."}</p>
-            <ConfirmButton message="Delete your School Hub account?" className={buttonClass.danger}>Delete my account</ConfirmButton>
+            <ConfirmButton message="Delete your Involved account?" className={buttonClass.danger}>Delete my account</ConfirmButton>
           </form>
         </Card>
       </section>

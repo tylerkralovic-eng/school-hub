@@ -1,8 +1,112 @@
 @import "tailwindcss";
 
+/*
+ * Involved design tokens — the single source of truth for color, type and shape.
+ * Brand guide: forest/sage dominant, ivory canvas, ink text, lime used sparingly.
+ * Change a value here and every screen follows. (`brand-*` is the forest ramp;
+ * slate/rose/emerald are re-tuned to the brand's neutrals, danger and success.)
+ */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    sans-serif;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Core brand */
+  --color-forest: #183d32;
+  --color-sage: #a7b89f;
+  --color-mist: #e5ebdd;
+  --color-ivory: #f7f5ef;
+  --color-lime: #c6de90;
+  --color-ink: #1f1f1f;
+  --color-surface: #ffffff;
+  --color-muted: #52635a;
+  --color-line: #d8dfd3;
+  --color-danger: #a83240;
+
+  /* Child colors (always shown with a name or initial) */
+  --color-kid-berry: #a54c70;
+  --color-kid-blue: #376cba;
+  --color-kid-ochre: #93651c;
+  --color-kid-teal: #247a73;
+  --color-kid-plum: #79539a;
+  --color-kid-forest: #3f6b4f;
+
+  /* Forest ramp: brand-600 = forest (primary buttons, selected nav, links) */
+  --color-brand-50: #f1f5ee;
+  --color-brand-100: #e5ebdd;
+  --color-brand-200: #cbd8c4;
+  --color-brand-300: #a7b89f;
+  --color-brand-400: #6f8a76;
+  --color-brand-500: #2f5a4a;
+  --color-brand-600: #183d32;
+  --color-brand-700: #12312a;
+  --color-brand-800: #0e2620;
+  --color-brand-900: #0a1c18;
+  --color-brand-950: #06120f;
+
+  /* Neutrals: green-tinted grays; slate-200 = line, slate-600 = muted, slate-900 = ink */
+  --color-slate-50: #f8f8f4;
+  --color-slate-100: #eff1ea;
+  --color-slate-200: #d8dfd3;
+  --color-slate-300: #bfc8ba;
+  --color-slate-400: #8e9c90;
+  --color-slate-500: #66756b;
+  --color-slate-600: #52635a;
+  --color-slate-700: #3b4842;
+  --color-slate-800: #2a332e;
+  --color-slate-900: #1f1f1f;
+  --color-slate-950: #141414;
+
+  /* Danger / overdue */
+  --color-rose-50: #fbf0f2;
+  --color-rose-100: #f5dce0;
+  --color-rose-200: #ebb6bf;
+  --color-rose-300: #dc8796;
+  --color-rose-400: #c75c6f;
+  --color-rose-500: #b54256;
+  --color-rose-600: #a83240;
+  --color-rose-700: #8c2836;
+  --color-rose-800: #70202b;
+  --color-rose-900: #591a23;
+
+  /* Success / done */
+  --color-emerald-50: #eff5ee;
+  --color-emerald-100: #dcebd9;
+  --color-emerald-200: #bcd7b6;
+  --color-emerald-300: #93bd8b;
+  --color-emerald-400: #66a07a;
+  --color-emerald-500: #3f7f5c;
+  --color-emerald-600: #2f6b4c;
+  --color-emerald-700: #255a40;
+  --color-emerald-800: #1d4733;
+  --color-emerald-900: #163628;
+  --color-emerald-950: #0e2219;
+
+  /* Warning / due soon: ochre (replaces Tailwind amber everywhere) */
+  --color-amber-50: #faf4e8;
+  --color-amber-100: #f3e6c9;
+  --color-amber-200: #e7cf9c;
+  --color-amber-300: #d6b26a;
+  --color-amber-400: #c09442;
+  --color-amber-500: #a9792a;
+  --color-amber-600: #93651c;
+  --color-amber-700: #7a5317;
+  --color-amber-800: #604113;
+  --color-amber-900: #4a330f;
+  --color-amber-950: #2e1f08;
+
+  /* Info / events: muted blue (replaces Tailwind sky) */
+  --color-sky-50: #eef3fa;
+  --color-sky-100: #dbe6f4;
+  --color-sky-200: #b8cce8;
+  --color-sky-300: #8eadd8;
+  --color-sky-400: #5f88c6;
+  --color-sky-500: #4677c0;
+  --color-sky-600: #376cba;
+  --color-sky-700: #2d5899;
+  --color-sky-800: #244679;
+  --color-sky-900: #1c375e;
+
+  --radius-card: 16px;
+  --radius-button: 12px;
 }
 
 :root {
@@ -14,8 +118,12 @@ html {
 }
 
 body {
-  background: #f4f3ef;
-  color: #0f172a;
+  background: var(--color-ivory);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 .no-scrollbar {

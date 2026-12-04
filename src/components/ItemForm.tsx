@@ -34,7 +34,7 @@ export function ItemForm({ values, whoOptions, members, back }: { values: ItemFo
       <input type="hidden" name="back" value={back} />
       <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-200/70 p-1" role="radiogroup" aria-label="Type">
         {([["event", "Event"], ["task", "To do"], ["announcement", "Notice"]] as const).map(([v, l]) => (
-          <label key={v} className={`cursor-pointer rounded-lg py-2 text-center text-sm font-semibold ${kind === v ? "bg-white shadow-sm" : "text-slate-600"}`}>
+          <label key={v} className={`cursor-pointer rounded-lg py-2 text-center text-sm font-semibold ${kind === v ? "bg-white" : "text-slate-600"}`}>
             <input type="radio" name="kind" value={v} checked={kind === v} onChange={() => setKind(v)} className="sr-only" />{l}
           </label>
         ))}

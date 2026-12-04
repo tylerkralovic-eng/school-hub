@@ -35,7 +35,7 @@ const utc = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const dateOnly = (d: string) => d.replace(/-/g, "");
 
 export function buildIcs(familyName: string, tz: string, items: IcsItem[], host: string): string {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//School Hub//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${esc(`${familyName} · School Hub`)}`, `X-WR-TIMEZONE:${tz}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Involved//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${esc(`${familyName} · Involved`)}`, `X-WR-TIMEZONE:${tz}`, "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
   for (const it of items) {
     const prefix = it.childName ? `${it.childName}: ` : "";
     const ev: string[] = ["BEGIN:VEVENT", `UID:${it.id}${it.kind === "task" ? "-due" : ""}@${host}`, `DTSTAMP:${utc(it.updated_at)}`];

@@ -10,7 +10,7 @@ export const SECTION_INFO: Record<Section, { title: string; hint: string; defaul
   attention: { title: "Needs attention", hint: "Past due or coming up in the next few days", defaultOn: true },
   upcoming: { title: "Coming up", hint: "Dates ahead", defaultOn: true },
   undated: { title: "Good to know", hint: "No specific date", defaultOn: true },
-  known: { title: "Already in School Hub", hint: "Will be linked as another source, not added twice", defaultOn: true },
+  known: { title: "Already in Involved", hint: "Will be linked as another source, not added twice", defaultOn: true },
   past: { title: "Already happened", hint: "Not added unless you tick them", defaultOn: false },
 };
 export const SECTION_ORDER: Section[] = ["attention", "upcoming", "undated", "known", "past"];

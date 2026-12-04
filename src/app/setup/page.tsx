@@ -1,5 +1,6 @@
+import { BrandLogo } from "@/components/BrandLogo";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Setup needed · School Hub" };
+export const metadata = { title: "Setup needed · Involved" };
 
 const REQUIRED: [string, string][] = [
   ["NEXT_PUBLIC_SUPABASE_URL", "Supabase → Project Settings → API → Project URL"],
@@ -17,8 +18,7 @@ export default function SetupPage() {
   return (
     <div className="mx-auto max-w-xl px-5 py-12 text-[15px] leading-relaxed text-slate-700">
       <div className="mb-6 flex items-center gap-2.5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">SH</span>
-        <span className="text-xl font-semibold text-slate-900">School Hub</span>
+        <BrandLogo />
       </div>
       <h1 className="text-2xl font-semibold text-slate-900">Almost there — setup needed</h1>
       <p className="mt-2">This deployment is running, but it isn&apos;t connected to its database yet. Add these environment variables in <b>Vercel → Project → Settings → Environment Variables</b>, then redeploy.</p>

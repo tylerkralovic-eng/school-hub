@@ -1,12 +1,12 @@
 {
-  "name": "School Hub",
-  "short_name": "School Hub",
-  "description": "Your family's school updates, calendar and to-dos in one place.",
+  "name": "Involved",
+  "short_name": "Involved",
+  "description": "Less logistics. More life.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f4f3ef",
-  "theme_color": "#4f46e5",
+  "background_color": "#183d32",
+  "theme_color": "#183d32",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

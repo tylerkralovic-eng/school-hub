@@ -207,9 +207,9 @@ export async function createInvite(_: ActionState, form: FormData): Promise<Acti
   const link = `${env.appUrl()}/invite/${token}`;
   const sent = await sendEmail(
     email.data,
-    `${ctx.me.display_name} invited you to ${ctx.family.name} on School Hub`,
-    `${ctx.me.display_name} invited you to share ${ctx.family.name}'s school updates on School Hub.\n\nAccept: ${link}\n\nThis link expires in 7 days.`,
-    `<p>${escapeHtml(ctx.me.display_name)} invited you to share <b>${escapeHtml(ctx.family.name)}</b>'s school updates on School Hub.</p><p><a href="${link}">Accept the invitation</a></p><p>This link expires in 7 days.</p>`,
+    `${ctx.me.display_name} invited you to ${ctx.family.name} on Involved`,
+    `${ctx.me.display_name} invited you to share ${ctx.family.name}'s school updates on Involved.\n\nAccept: ${link}\n\nThis link expires in 7 days.`,
+    `<p>${escapeHtml(ctx.me.display_name)} invited you to share <b>${escapeHtml(ctx.family.name)}</b>'s school updates on Involved.</p><p><a href="${link}">Accept the invitation</a></p><p>This link expires in 7 days.</p>`,
   );
   revalidatePath("/settings");
   return {

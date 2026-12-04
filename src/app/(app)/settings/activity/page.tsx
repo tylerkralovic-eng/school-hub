@@ -2,7 +2,7 @@ import { Card, PageTitle } from "@/components/ui";
 import { requireFamily } from "@/lib/server/context";
 import { fmt } from "@/lib/time";
 
-export const metadata = { title: "Activity · School Hub" };
+export const metadata = { title: "Activity · Involved" };
 
 const LABELS: Record<string, string> = {
   "family.created": "Created the family", "family.updated": "Changed family settings", "invite.created": "Invited", "invite.accepted": "Joined the family",
@@ -15,11 +15,11 @@ const LABELS: Record<string, string> = {
 export default async function ActivityPage() {
   const ctx = await requireFamily();
   const { data } = await ctx.supabase.from("audit_events").select("*").eq("family_id", ctx.family.id).order("created_at", { ascending: false }).limit(100);
-  const who = (id: string | null) => ctx.members.find((m) => m.user_id === id)?.display_name ?? (id ? "Former member" : "School Hub");
+  const who = (id: string | null) => ctx.members.find((m) => m.user_id === id)?.display_name ?? (id ? "Former member" : "Involved");
   return (
     <div className="space-y-5 pb-6">
       <PageTitle title="Activity log" subtitle="Security-relevant actions in your family workspace." />
-      <Card className="divide-y divide-slate-100">
+      <Card className="divide-y divide-line">
         {(data ?? []).map((e) => (
           <div key={e.id} className="px-4 py-2.5 text-sm">
             <p><b>{who(e.user_id)}</b> · {LABELS[e.action] ?? e.action}{e.target && e.action.startsWith("invite") ? ` ${e.target}` : ""}</p>

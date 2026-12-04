@@ -66,8 +66,8 @@ export function ReviewForm({ batchId, candidates, whoOptions }: { batchId: strin
           {candidates.length} found{extraSources ? ` · ${extraSources} duplicate${extraSources === 1 ? "" : "s"} combined` : ""}{flagged ? <> · <span className="font-semibold text-amber-700">{flagged} need a look</span></> : null}
         </span>
         <span className="flex gap-3">
-          <button type="button" className="font-medium text-indigo-600" onClick={() => setInclude(Object.fromEntries(candidates.map((c) => [c.id, true])))}>All</button>
-          <button type="button" className="font-medium text-indigo-600" onClick={() => setInclude(Object.fromEntries(candidates.map((c) => [c.id, false])))}>None</button>
+          <button type="button" className="font-medium text-brand-600" onClick={() => setInclude(Object.fromEntries(candidates.map((c) => [c.id, true])))}>All</button>
+          <button type="button" className="font-medium text-brand-600" onClick={() => setInclude(Object.fromEntries(candidates.map((c) => [c.id, false])))}>None</button>
         </span>
       </div>
 
@@ -83,9 +83,9 @@ export function ReviewForm({ batchId, candidates, whoOptions }: { batchId: strin
                 <p className="text-xs text-slate-500">{SECTION_INFO[sec].hint}</p>
               </div>
               {sec === "past" ? (
-                <button type="button" className="text-sm font-medium text-indigo-600" onClick={() => setShowPast(!showPast)}>{showPast ? "Hide" : "Show"}</button>
+                <button type="button" className="text-sm font-medium text-brand-600" onClick={() => setShowPast(!showPast)}>{showPast ? "Hide" : "Show"}</button>
               ) : (
-                <button type="button" className="text-sm font-medium text-indigo-600" onClick={() => setInclude({ ...include, ...Object.fromEntries(list.map((c) => [c.id, !allOn])) })}>{allOn ? "None" : "All"}</button>
+                <button type="button" className="text-sm font-medium text-brand-600" onClick={() => setInclude({ ...include, ...Object.fromEntries(list.map((c) => [c.id, !allOn])) })}>{allOn ? "None" : "All"}</button>
               )}
             </div>
             {list.map((c) => {
@@ -93,12 +93,12 @@ export function ReviewForm({ batchId, candidates, whoOptions }: { batchId: strin
         const isOpen = open[c.id];
         const kind = kinds[c.id];
         return (
-          <div key={c.id} data-testid="candidate" hidden={hidden} className={`rounded-2xl border bg-white p-3.5 shadow-sm transition-opacity ${c.needsReview ? "border-amber-300" : "border-slate-200"} ${on ? "" : "opacity-55"}`}>
+          <div key={c.id} data-testid="candidate" hidden={hidden} className={`rounded-2xl border bg-white p-3.5 transition-opacity ${c.needsReview ? "border-amber-300" : "border-slate-200"} ${on ? "" : "opacity-55"}`}>
             <input type="hidden" name="candidate" value={c.id} />
             {c.members.map((m) => <input key={m.id} type="hidden" name="member" value={`${m.id}:${c.id}`} />)}
             <div className="flex items-start gap-3">
               <label className="mt-0.5 flex cursor-pointer items-center">
-                <input type="checkbox" name={`include.${c.id}`} checked={on} onChange={(e) => setInclude({ ...include, [c.id]: e.target.checked })} className="h-6 w-6 rounded-md border-slate-300 accent-indigo-600" aria-label={`Include "${c.title}"`} />
+                <input type="checkbox" name={`include.${c.id}`} checked={on} onChange={(e) => setInclude({ ...include, [c.id]: e.target.checked })} className="h-6 w-6 rounded-md border-slate-300 accent-brand-600" aria-label={`Include "${c.title}"`} />
               </label>
               <button type="button" onClick={() => setOpen({ ...open, [c.id]: !isOpen })} className="min-w-0 flex-1 text-left" aria-expanded={isOpen}>
                 <p className="text-[15px] font-semibold leading-snug">{c.title}</p>
@@ -124,14 +124,14 @@ export function ReviewForm({ batchId, candidates, whoOptions }: { batchId: strin
             {c.duplicateTitle && (
               <label className="mt-2 flex items-start gap-2 rounded-lg bg-sky-50 px-2.5 py-2 text-[13px] text-sky-950">
                 <input type="checkbox" name={`merge.${c.id}`} defaultChecked className="mt-0.5 h-4 w-4 accent-sky-600" />
-                <span>Looks like <b>{c.duplicateTitle}</b>, already in School Hub. Keep checked to link this as another source instead of adding a duplicate.</span>
+                <span>Looks like <b>{c.duplicateTitle}</b>, already in Involved. Keep checked to link this as another source instead of adding a duplicate.</span>
               </label>
             )}
 
             <div className={isOpen ? "mt-3 space-y-3 border-t border-slate-100 pt-3" : "hidden"}>
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Type">
                 {KINDS.map((k) => (
-                  <label key={k.v} className={`cursor-pointer rounded-md py-1 text-center text-sm font-medium ${kind === k.v ? "bg-white shadow-sm" : "text-slate-600"}`}>
+                  <label key={k.v} className={`cursor-pointer rounded-md py-1 text-center text-sm font-medium ${kind === k.v ? "bg-white" : "text-slate-600"}`}>
                     <input type="radio" name={`kind.${c.id}`} value={k.v} checked={kind === k.v} onChange={() => setKinds({ ...kinds, [c.id]: k.v })} className="sr-only" />
                     {k.l}
                   </label>

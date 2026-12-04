@@ -95,7 +95,7 @@ export async function removePlatform(form: FormData) {
 
 // ------------------------------------------------------------------ SMS phone linking
 
-/** Starts phone linking: the parent texts this code FROM their phone TO School Hub's number. */
+/** Starts phone linking: the parent texts this code FROM their phone TO Involved's number. */
 export async function startPhoneLink(): Promise<{ code: string }> {
   const ctx = await requireFamily();
   const code = `LINK ${randomInt(100000, 999999)}`;

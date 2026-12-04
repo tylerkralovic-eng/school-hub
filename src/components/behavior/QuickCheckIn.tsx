@@ -43,7 +43,7 @@ export function QuickCheckIn({ kids, day, big = false }: { kids: QuickKid[]; day
                   aria-checked={on}
                   aria-label={`${k.name}: ${c.label}`}
                   onClick={() => { setPicks((p) => ({ ...p, [k.id]: c.key })); setSaved(false); }}
-                  className={`flex h-12 min-w-0 items-center justify-center rounded-2xl border-2 px-1 transition ${on ? "border-indigo-600 bg-indigo-50" : "border-transparent bg-slate-50 opacity-60"}`}
+                  className={`flex h-12 min-w-0 items-center justify-center rounded-2xl border-2 px-1 transition ${on ? "border-brand-600 bg-brand-50" : "border-transparent bg-slate-50 opacity-60"}`}
                 >
                   <Mark shape={k.shape} fill={c.color} stroke={c.stroke} count={k.shape === "dots" ? Number(c.key) : undefined} max={k.max} size={size} label={c.label} />
                 </button>
@@ -55,7 +55,7 @@ export function QuickCheckIn({ kids, day, big = false }: { kids: QuickKid[]; day
       {saved ? (
         <p className="flex h-12 items-center justify-center rounded-2xl bg-emerald-50 text-[15px] font-semibold text-emerald-700" role="status">Saved ✓</p>
       ) : (
-        <button type="button" disabled={pending} onClick={save} className={`w-full rounded-2xl bg-indigo-600 font-semibold text-white active:scale-[0.99] disabled:opacity-60 ${big ? "h-16 text-lg" : "h-12 text-[15px]"}`}>
+        <button type="button" disabled={pending} onClick={save} className={`w-full rounded-2xl bg-brand-600 font-semibold text-white active:scale-[0.99] disabled:opacity-60 ${big ? "h-16 text-lg" : "h-12 text-[15px]"}`}>
           {pending ? "Saving…" : allGood ? (kids.length > 1 ? "All good days ✓" : "Good day ✓") : "Save"}
         </button>
       )}

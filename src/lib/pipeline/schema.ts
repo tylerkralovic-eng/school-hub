@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Contract between the AI model and School Hub. The model returns this shape
+ * Contract between the AI model and Involved. The model returns this shape
  * (enforced with structured outputs) and we validate it again with Zod before
  * anything touches the database. Dates are wall-clock strings in the family's
  * time zone; null means "not stated" — the model must never guess.

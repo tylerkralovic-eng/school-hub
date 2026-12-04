@@ -6,7 +6,7 @@ import { Icon } from "@/components/Icon";
 import { QuickQuestion } from "@/components/QuickQuestion";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
 import { TaskToggle } from "@/components/TaskToggle";
-import { EmptyState, buttonClass, colorOf } from "@/components/ui";
+import { EmptyState, KindIcon, buttonClass } from "@/components/ui";
 import { choiceFor, schoolWeek, weekday } from "@/lib/behavior";
 import { loadBehavior, shapeOf } from "@/lib/server/behavior";
 import { quickKids } from "@/lib/server/checkin";
@@ -17,7 +17,7 @@ import { ITEM_SELECT, childOrFilter, type ItemView } from "@/lib/server/items";
 import { MEETING_SERIES } from "@/lib/server/meeting";
 import { addDays, dueLabel, fmt, fmtTime, todayIn, utcToZoned, zonedToUtc } from "@/lib/time";
 
-export const metadata = { title: "Home · School Hub" };
+export const metadata = { title: "Today · Involved" };
 export const maxDuration = 300;
 
 const time12 = (t: string) => {
@@ -25,17 +25,7 @@ const time12 = (t: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-const Section = ({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) => (
-  <section>
-    <div className="mb-2 flex items-baseline justify-between px-1">
-      <h2 className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">{title}</h2>
-      {action}
-    </div>
-    {children}
-  </section>
-);
-
-/** Home: what needs you, today, and what's coming. Everything else lives in its tab. */
+/** Today: what needs you first, then today and the coming week grouped by day. */
 export default async function HomePage() {
   const ctx = await requireFamily();
   const childId = await getChildFilter(ctx);
@@ -82,117 +72,143 @@ export default async function HomePage() {
   const schoolDay = weekday(today) % 6 !== 0;
   const showCheckIn = kids.length > 0 && schoolDay && utcToZoned(now, tz).time >= checkinTime && kids.some((k) => !k.current);
 
-  const hour = Number(utcToZoned(now, tz).time.slice(0, 2));
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const isEmpty = (docsRes.count ?? 0) === 0 && !tasks.length && !events.length;
-  const dayLabel = (iso: string) => {
-    const d = utcToZoned(iso, tz).date;
-    return d === addDays(today, 1) ? "Tomorrow" : fmt(iso, tz, { weekday: "short" });
-  };
+  const dateHeader = (d: string) => (d === addDays(today, 1) ? "Tomorrow" : fmt(zonedToUtc(d, "12:00", tz), tz, { weekday: "long", month: "short", day: "numeric" }));
+  const comingDays = new Map<string, typeof coming>();
+  for (const r of coming.slice(0, 10)) {
+    const d = utcToZoned(r.at, tz).date;
+    comingDays.set(d, [...(comingDays.get(d) ?? []), r]);
+  }
+  const needCount = urgent.length + alerts.length;
+  const status = needCount === 0 ? "You're all caught up." : needCount === 1 ? "One thing needs you." : `${needCount} things need you.`;
+  const who = (item: Pick<ItemView, "child_id" | "school_id">) => kidsFor(item, ctx).map((k) => k.first_name).join(" & ");
+  const meta = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" · ");
   const week = schoolWeek(today);
 
   return (
     <div className="space-y-6 pb-6">
       <SyncOnOpen />
-      <h1 className="px-1 pt-2 text-[26px] font-semibold tracking-tight">{greeting}, {ctx.me.display_name}</h1>
+      <div className="px-1 pt-1">
+        <h1 className="text-[28px] font-extrabold leading-[34px] tracking-tight text-ink">Today</h1>
+        {!isEmpty && <p className="mt-1 text-[15px] font-semibold text-muted">{status}</p>}
+      </div>
 
-      {alerts.map((a) => (
-        <Link key={a.id} href={`/items/${a.id}?back=/`} className="flex items-center gap-3 rounded-2xl bg-rose-600 px-4 py-3.5 text-white">
-          <Icon name="alert" className="h-5 w-5 shrink-0" />
-          <span className="flex-1 text-[15px] font-semibold">{a.starts_at! < startTomorrow ? "Today" : "Tomorrow"}: {a.title}</span>
-        </Link>
-      ))}
+      {(urgent.length > 0 || alerts.length > 0) && (
+        <section aria-labelledby="needs" className="rounded-[16px] bg-forest p-2 text-ivory">
+          <h2 id="needs" className="flex items-center gap-2 px-3 pt-2 pb-1 text-[13px] font-bold uppercase tracking-[0.08em] text-lime">
+            Needs action · {needCount}
+          </h2>
+          <ul>
+            {alerts.map((a) => (
+              <li key={a.id}>
+                <Link href={`/items/${a.id}?back=/`} className="flex min-h-14 items-center gap-3 rounded-[12px] px-3 py-2.5 hover:bg-white/5">
+                  <Icon name="alert" className="h-5 w-5 shrink-0 text-lime" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold leading-[22px]">{a.title}</span>
+                    <span className="block text-[13px] font-medium leading-[18px] text-sage">{meta(who(a), a.starts_at! < startTomorrow ? "Today" : "Tomorrow", !a.all_day && fmtTime(a.starts_at!, tz))}</span>
+                  </span>
+                  <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-sage" />
+                </Link>
+              </li>
+            ))}
+            {urgent.slice(0, 5).map((t) => {
+              const due = dueLabel(t.due_at!, tz, now);
+              return (
+                <li key={t.id} className="flex min-h-14 items-center gap-3 rounded-[12px] px-3 py-2.5">
+                  <TaskToggle id={t.id} title={t.title} done={false} onDark />
+                  <Link href={`/items/${t.id}?back=/`} className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold leading-[22px]">{t.title}</span>
+                    <span className={`block text-[13px] font-medium leading-[18px] ${due.tone === "overdue" ? "text-[#f2b8c0]" : "text-sage"}`}>{meta(who(t), due.label)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+            {urgent.length > 5 && (
+              <li><Link href="/tasks" className="flex min-h-11 items-center px-3 text-sm font-bold text-lime">{urgent.length - 5} more to-dos</Link></li>
+            )}
+          </ul>
+        </section>
+      )}
 
       {showCheckIn && (
-        <section className="rounded-3xl bg-white p-4 ring-1 ring-slate-200/70">
-          <h2 className="mb-3 text-[17px] font-semibold">How was school today?</h2>
+        <section aria-labelledby="checkin" className="rounded-[16px] border border-line bg-surface p-4">
+          <h2 id="checkin" className="mb-3 text-[20px] font-bold leading-[26px]">How was school today?</h2>
           <QuickCheckIn kids={kids} day={today} />
         </section>
       )}
 
       {meeting && (
-        <Link href="/meeting" className="flex items-center gap-3 rounded-2xl bg-emerald-600 px-4 py-3.5 text-white">
-          <Icon name="sparkle" className="h-5 w-5 shrink-0" />
-          <span className="flex-1 text-[15px] font-semibold">Family meeting {meeting.starts_at! < startTomorrow ? "tonight" : "tomorrow"} {fmtTime(meeting.starts_at!, tz)}</span>
-          <Icon name="chevronRight" className="h-5 w-5" />
+        <Link href="/meeting" className="flex min-h-14 items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-mist text-forest"><Icon name="heart" className="h-[18px] w-[18px]" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-bold leading-[22px]">Family meeting</span>
+            <span className="block text-[13px] font-medium leading-[18px] text-muted">{meta(meeting.starts_at! < startTomorrow ? "Tonight" : "Tomorrow", fmtTime(meeting.starts_at!, tz))}</span>
+          </span>
+          <span className="shrink-0 text-sm font-bold text-forest">Open deck</span>
         </Link>
       )}
 
       {gap && <QuickQuestion gap={gap} />}
 
       {isEmpty ? (
-        <EmptyState icon="camera" title="Let's fill your hub" body="Connect your email or snap a school calendar." action={<Link href="/connections" className={buttonClass.primary}>Get connected</Link>} />
+        <EmptyState icon="mail" title="Nothing here yet" body="Connect your email and school updates will show up here on their own. You can also snap a calendar or flyer." action={<Link href="/connections" className={buttonClass.primary}>Connect email</Link>} />
       ) : (
         <>
-          {urgent.length > 0 && (
-            <Section title="Needs you">
-              <ul className="divide-y divide-slate-100 rounded-3xl bg-white ring-1 ring-slate-200/70">
-                {urgent.slice(0, 5).map((t) => {
-                  const due = dueLabel(t.due_at!, tz, now);
-                  return (
-                    <li key={t.id} className="flex items-center gap-3 px-4 py-3">
-                      <TaskToggle id={t.id} title={t.title} done={false} />
-                      <Link href={`/items/${t.id}?back=/`} className="min-w-0 flex-1 truncate text-[16px] font-medium">{t.title}</Link>
-                      <span className={`shrink-0 text-sm font-semibold ${due.tone === "overdue" ? "text-rose-600" : "text-amber-700"}`}>{due.label}</span>
-                    </li>
-                  );
-                })}
-                {urgent.length > 5 && (
-                  <li><Link href="/tasks" className="block px-4 py-3 text-sm font-semibold text-indigo-600">{urgent.length - 5} more</Link></li>
-                )}
-              </ul>
-            </Section>
-          )}
-
-          <Section title="Today">
-            {todays.length === 0 ? (
-              <p className="px-1 text-[16px] text-slate-500">Nothing on the calendar.</p>
-            ) : (
-              <ul className="divide-y divide-slate-100 rounded-3xl bg-white ring-1 ring-slate-200/70">
+          {todays.length > 0 && (
+            <section aria-labelledby="today">
+              <h2 id="today" className="mb-2 px-1 text-[20px] font-bold leading-[26px]">On the calendar today</h2>
+              <ul className="divide-y divide-line rounded-[16px] border border-line bg-surface">
                 {todays.map((e) => (
                   <li key={e.id}>
-                    <Link href={`/items/${e.id}?back=/`} className="flex items-center gap-3 px-4 py-3">
-                      <span className="w-[68px] shrink-0 text-sm font-semibold text-slate-500">{e.all_day ? "All day" : fmtTime(e.starts_at!, tz)}</span>
-                      <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{e.title}</span>
-                      <KidDot item={e} ctx={ctx} />
-                    </Link>
+                    <Row href={`/items/${e.id}?back=/`} item={e} title={e.title} sub={meta(who(e), e.all_day ? "All day" : fmtTime(e.starts_at!, tz))} />
                   </li>
                 ))}
               </ul>
-            )}
-          </Section>
+            </section>
+          )}
 
-          <Section title="Coming up" action={<Link href="/calendar" className="text-sm font-semibold text-indigo-600">Calendar</Link>}>
+          <section aria-labelledby="coming">
+            <div className="mb-2 flex items-baseline justify-between px-1">
+              <h2 id="coming" className="text-[20px] font-bold leading-[26px]">Coming up</h2>
+              <Link href="/calendar" className="text-sm font-bold text-forest">Calendar</Link>
+            </div>
             {coming.length === 0 ? (
-              <p className="px-1 text-[16px] text-slate-500">A quiet week ahead.</p>
+              <p className="px-1 text-[15px] font-medium text-muted">A quiet week ahead.</p>
             ) : (
-              <ul className="divide-y divide-slate-100 rounded-3xl bg-white ring-1 ring-slate-200/70">
-                {coming.slice(0, 8).map((r) => (
-                  <li key={r.id + (r.due ? "d" : "")}>
-                    <Link href={`/items/${r.id}?back=/`} className="flex items-center gap-3 px-4 py-3">
-                      <span className="w-[68px] shrink-0 text-sm font-semibold text-slate-500">{dayLabel(r.at)}</span>
-                      <span className="min-w-0 flex-1 truncate text-[16px] font-medium">{r.due ? `Due: ${r.title}` : r.title}</span>
-                      <KidDot item={r.item} ctx={ctx} />
-                    </Link>
-                  </li>
+              <div className="space-y-4">
+                {[...comingDays].map(([d, rows]) => (
+                  <div key={d}>
+                    <h3 className="mb-1.5 px-1 text-[13px] font-bold leading-[18px] text-muted">{dateHeader(d)}</h3>
+                    <ul className="divide-y divide-line rounded-[16px] border border-line bg-surface">
+                      {rows.map((r) => (
+                        <li key={r.id + (r.due ? "d" : "")}>
+                          <Row href={`/items/${r.id}?back=/`} item={r.item} title={r.title} sub={meta(who(r.item), r.due ? "To-do due" : r.item.all_day ? "All day" : fmtTime(r.at, tz))} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-                {coming.length > 8 && (
-                  <li><Link href="/calendar" className="block px-4 py-3 text-sm font-semibold text-indigo-600">{coming.length - 8} more this week</Link></li>
+                {coming.length > 10 && (
+                  <Link href="/calendar" className="flex min-h-11 items-center px-1 text-sm font-bold text-forest">{coming.length - 10} more this week</Link>
                 )}
-              </ul>
+              </div>
             )}
-          </Section>
+          </section>
 
           {kids.length > 0 && <EnablePush time={time12(checkinTime)} />}
 
           {kids.length > 0 && !showCheckIn && (
-            <Section title="This week" action={<Link href="/points" className="text-sm font-semibold text-indigo-600">Points</Link>}>
-              <div className="space-y-2 rounded-3xl bg-white px-4 py-3 ring-1 ring-slate-200/70">
+            <section aria-labelledby="week">
+              <div className="mb-2 flex items-baseline justify-between px-1">
+                <h2 id="week" className="text-[20px] font-bold leading-[26px]">This week</h2>
+                <Link href="/points" className="text-sm font-bold text-forest">Points</Link>
+              </div>
+              <div className="space-y-2.5 rounded-[16px] border border-line bg-surface px-4 py-3.5">
                 {kids.map((k) => {
                   const s = behavior.systems.find((x) => x.child_id === k.id)!;
                   return (
                     <div key={k.id} className="flex items-center gap-3">
-                      <span className="w-16 shrink-0 text-[15px] font-semibold">{k.name}</span>
+                      <span className="w-16 shrink-0 truncate text-[15px] font-bold">{k.name}</span>
                       <div className="flex flex-1 justify-between">
                         {week.map((d) => {
                           const e = behavior.entries.find((x) => x.child_id === k.id && x.day === d);
@@ -204,7 +220,7 @@ export default async function HomePage() {
                   );
                 })}
               </div>
-            </Section>
+            </section>
           )}
         </>
       )}
@@ -212,13 +228,22 @@ export default async function HomePage() {
   );
 }
 
-function KidDot({ item, ctx }: { item: Pick<ItemView, "child_id" | "school_id" | "category">; ctx: Awaited<ReturnType<typeof requireFamily>> }) {
-  const kids = item.child_id ? ctx.children.filter((c) => c.id === item.child_id) : item.school_id ? ctx.children.filter((c) => c.school_id === item.school_id) : [];
-  if (!kids.length || ctx.children.length < 2) return null;
-  return (
-    <span className="flex shrink-0 gap-1" aria-label={kids.map((k) => k.first_name).join(", ")}>
-      {kids.map((k) => <span key={k.id} className={`h-2.5 w-2.5 rounded-full ${colorOf(k).dot}`} />)}
-    </span>
-  );
+type Ctx = Awaited<ReturnType<typeof requireFamily>>;
+
+function kidsFor(item: Pick<ItemView, "child_id" | "school_id">, ctx: Ctx) {
+  return item.child_id ? ctx.children.filter((c) => c.id === item.child_id) : item.school_id ? ctx.children.filter((c) => c.school_id === item.school_id) : [];
 }
 
+/** One line per thing: icon, title, child · time, and a way into the details. */
+function Row({ href, item, title, sub }: { href: string; item: Pick<ItemView, "kind">; title: string; sub: string }) {
+  return (
+    <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-3">
+      <KindIcon kind={item.kind} small />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px] font-bold leading-[22px] text-ink">{title}</span>
+        {sub && <span className="block text-[13px] font-medium leading-[18px] text-muted">{sub}</span>}
+      </span>
+      <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-slate-400" />
+    </Link>
+  );
+}

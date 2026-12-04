@@ -11,7 +11,7 @@ import { whoOptions } from "@/lib/server/itemform";
 import { addDays, dueLabel, fmt, todayIn, zonedToUtc } from "@/lib/time";
 import { CATEGORY_LABELS } from "@/lib/types";
 
-export const metadata = { title: "Tasks · School Hub" };
+export const metadata = { title: "Tasks · Involved" };
 
 export default async function TasksPage({ searchParams }: { searchParams: Promise<{ view?: string; mine?: string }> }) {
   const sp = await searchParams;
@@ -52,11 +52,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       <PageTitle title="Tasks" subtitle={done ? "Recently completed" : `${tasks.length} open`} />
       <div className="flex gap-2">
         <nav aria-label="Task view" className="grid flex-1 grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1">
-          <Link href={link({ view: undefined })} aria-current={!done ? "page" : undefined} className={`rounded-lg py-1.5 text-center text-sm font-medium ${!done ? "bg-white shadow-sm" : "text-slate-600"}`}>Open</Link>
-          <Link href={link({ view: "done" })} aria-current={done ? "page" : undefined} className={`rounded-lg py-1.5 text-center text-sm font-medium ${done ? "bg-white shadow-sm" : "text-slate-600"}`}>Done</Link>
+          <Link href={link({ view: undefined })} aria-current={!done ? "page" : undefined} className={`rounded-lg py-1.5 text-center text-sm font-medium ${!done ? "bg-white" : "text-slate-600"}`}>Open</Link>
+          <Link href={link({ view: "done" })} aria-current={done ? "page" : undefined} className={`rounded-lg py-1.5 text-center text-sm font-medium ${done ? "bg-white" : "text-slate-600"}`}>Done</Link>
         </nav>
         {ctx.members.length > 1 && (
-          <Link href={link({ mine: mine ? undefined : "1" })} aria-pressed={mine} className={`rounded-xl border px-3 py-1.5 text-sm font-medium ${mine ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>Mine</Link>
+          <Link href={link({ mine: mine ? undefined : "1" })} aria-pressed={mine} className={`rounded-xl border px-3 py-1.5 text-sm font-medium ${mine ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>Mine</Link>
         )}
       </div>
       {!done && <QuickAddTask whoOptions={whoOptions(ctx)} />}
@@ -67,7 +67,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         groups.filter((g) => g.items.length).map((g) => (
           <section key={g.label}>
             <h2 className={`mb-2 px-1 text-[13px] font-semibold uppercase tracking-wider ${g.label === "Overdue" ? "text-rose-600" : "text-slate-500"}`}>{g.label}</h2>
-            <Card className="divide-y divide-slate-100">
+            <Card className="divide-y divide-line">
               {g.items.map((t) => {
                 const due = t.due_at ? dueLabel(t.due_at, tz, now) : null;
                 return (

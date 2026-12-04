@@ -8,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const maxDuration = 300;
 
 /**
- * Personal ingest endpoint for the iOS Shortcut ("Share to School Hub").
+ * Personal ingest endpoint for the iOS Shortcut ("Share to Involved").
  * Auth: Authorization: Bearer shk_… (per-parent key; only its hash is stored).
  * Body: multipart (files[] and/or text) or JSON { text }.
  */

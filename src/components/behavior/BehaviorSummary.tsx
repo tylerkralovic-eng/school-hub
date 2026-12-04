@@ -28,8 +28,8 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
 
   if (!tracked.length)
     return (
-      <Link href="/points/setup" className="flex items-center gap-3 rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/60 p-4 shadow-sm">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white"><Icon name="sparkle" className="h-5 w-5" /></span>
+      <Link href="/points/setup" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"><Icon name="star" className="h-5 w-5" /></span>
         <span className="flex-1">
           <span className="block text-[16px] font-semibold">Track how school days go</span>
           <span className="text-sm text-slate-600">Stars, Skittles, clip charts — tell me how {kids.length > 1 ? "each school" : "the school"} does it, and check in with one tap.</span>
@@ -43,12 +43,12 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
   const monthName = fmt(zonedToUtc(today, "12:00", tz), tz, { month: "long" });
 
   return (
-    <section aria-labelledby="perf-h" className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+    <section aria-labelledby="perf-h" className="space-y-5 rounded-2xl border border-line bg-white p-4">
       <div className="flex items-baseline justify-between">
         <h2 id="perf-h" className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">How everyone&apos;s doing</h2>
         <span className="flex gap-3 text-sm font-medium">
-          <Link href="/points/kids" className="text-indigo-600">Kid view</Link>
-          <Link href="/points" className="text-indigo-600">Points</Link>
+          <Link href="/points/kids" className="text-brand-600">Kid view</Link>
+          <Link href="/points" className="text-brand-600">Points</Link>
         </span>
       </div>
 
@@ -80,7 +80,7 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
             </div>
 
             {due && showCheckIn && (
-              <div className="rounded-2xl bg-indigo-50/70 p-3">
+              <div className="rounded-2xl bg-brand-50/70 p-3">
                 <CheckIn childId={kid.id} day={today} prompt={`How was ${kid.first_name}'s day?`} choices={clientChoices(s)} shape={shape} max={s.count_max} />
               </div>
             )}
@@ -92,7 +92,7 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
                   const e = byDay.get(d);
                   const c = e ? choiceFor(s, e) : undefined;
                   return (
-                    <div key={d} className={`flex flex-col items-center gap-1 rounded-xl py-2 ${d === today ? "bg-indigo-50" : "bg-slate-50"}`}>
+                    <div key={d} className={`flex flex-col items-center gap-1 rounded-xl py-2 ${d === today ? "bg-brand-50" : "bg-slate-50"}`}>
                       <Mark shape={shape} fill={c?.color} stroke={c?.stroke} count={shape === "dots" ? e?.count ?? null : undefined} max={s.count_max} size={24} label={`${DOW[new Date(d + "T12:00:00Z").getUTCDay()]}: ${c ? c.label : "not logged"}`} />
                       <span className="text-[11px] text-slate-600">{DOW[new Date(d + "T12:00:00Z").getUTCDay()]}</span>
                     </div>
@@ -109,7 +109,7 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
                     const e = byDay.get(d);
                     const c = e ? choiceFor(s, e) : undefined;
                     const h = e && e.count != null ? Math.max(4, Math.round((e.count / (s.count_max ?? 3)) * 52)) : 2;
-                    return <div key={d} title={`${d}: ${e?.count ?? "not logged"}`} className="flex-1 rounded-t" style={{ height: h, background: c?.color ?? "#e2e8f0" }} />;
+                    return <div key={d} title={`${d}: ${e?.count ?? "not logged"}`} className="flex-1 rounded-t" style={{ height: h, background: c?.color ?? "#e5ebdd" }} />;
                   })}
                 </div>
               ) : (
@@ -118,7 +118,7 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
                     {month.map((d) => {
                       const e = byDay.get(d);
                       const c = e ? choiceFor(s, e) : undefined;
-                      return <div key={d} title={`${d}: ${c?.label ?? "not logged"}`} className="h-5 flex-1 rounded" style={c ? { background: c.color, border: `1px solid ${c.stroke}` } : { background: "transparent", border: "1px dashed #cbd5e1" }} />;
+                      return <div key={d} title={`${d}: ${c?.label ?? "not logged"}`} className="h-5 flex-1 rounded" style={c ? { background: c.color, border: `1px solid ${c.stroke}` } : { background: "transparent", border: "1px dashed #bfc8ba" }} />;
                     })}
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
@@ -138,17 +138,17 @@ export function BehaviorSummary({ ctx, systems, entries, rewards, today, childFi
                   return (
                     <div key={r.id}>
                       <div className="flex justify-between text-xs"><span className="font-medium text-slate-700">{r.horizon === "week" ? "This week" : "Big prize"}: {r.title}</span><span className={p.done ? "font-semibold text-emerald-700" : "text-slate-500"}>{p.done ? "Earned!" : `${p.pts}/${r.points_goal}`}</span></div>
-                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${p.pct}%`, background: p.done ? "#10b981" : "#4f46e5" }} /></div>
+                      <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-2 rounded-full" style={{ width: `${p.pct}%`, background: p.done ? "#2f6b4c" : "#183d32" }} /></div>
                     </div>
                   );
                 })}
               </div>
             )}
-            {!due && !todayEntry && <Link href="/points" className="inline-block text-sm font-medium text-indigo-600">Log a day</Link>}
+            {!due && !todayEntry && <Link href="/points" className="inline-block text-sm font-medium text-brand-600">Log a day</Link>}
           </div>
         );
       })}
-      {untracked.length > 0 && <Link href="/points/setup" className="block text-sm font-medium text-indigo-600">Set up tracking for {untracked.map((k) => k.first_name).join(" and ")}</Link>}
+      {untracked.length > 0 && <Link href="/points/setup" className="block text-sm font-medium text-brand-600">Set up tracking for {untracked.map((k) => k.first_name).join(" and ")}</Link>}
     </section>
   );
 }

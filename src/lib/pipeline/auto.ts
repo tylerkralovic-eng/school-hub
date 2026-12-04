@@ -1,5 +1,5 @@
 /**
- * Auto-add: everything School Hub reads goes straight onto the calendar / to-do
+ * Auto-add: everything Involved reads goes straight onto the calendar / to-do
  * list. Only real exceptions stay "pending" for a parent to look at:
  *   - the AI flagged it (low confidence or something it wasn't sure about)
  *   - an event with no date

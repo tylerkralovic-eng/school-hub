@@ -53,7 +53,7 @@ export function buildDigest(d: DigestInput): { subject: string; text: string; ht
     html.push(`<p>${d.pendingReview} new item(s) are waiting for your review.</p>`);
   }
   const subject = `${day}: ${[d.todayEvents.length && `${d.todayEvents.length} today`, d.tasks.length && `${d.tasks.length} to do`, d.pendingReview && `${d.pendingReview} to review`].filter(Boolean).join(" · ")}`;
-  const text = `Good morning, ${d.memberName}!\n\n${parts.join("\n\n")}\n\nOpen School Hub: ${d.appUrl}\n\nYou can turn off this email in Settings.`;
-  const htmlDoc = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;color:#0f172a"><p>Good morning, ${esc(d.memberName)}!</p>${html.join("")}<p><a href="${d.appUrl}" style="display:inline-block;background:#4f46e5;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none">Open School Hub</a></p><p style="color:#64748b;font-size:12px">${esc(d.familyName)} · Turn off this email in Settings.</p></div>`;
+  const text = `Good morning, ${d.memberName}!\n\n${parts.join("\n\n")}\n\nOpen Involved: ${d.appUrl}\n\nYou can turn off this email in Settings.`;
+  const htmlDoc = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;color:#1f1f1f"><p>Good morning, ${esc(d.memberName)}!</p>${html.join("")}<p><a href="${d.appUrl}" style="display:inline-block;background:#183d32;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none">Open Involved</a></p><p style="color:#64748b;font-size:12px">${esc(d.familyName)} · Turn off this email in Settings.</p></div>`;
   return { subject, text, html: htmlDoc };
 }

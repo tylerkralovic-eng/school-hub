@@ -17,7 +17,7 @@ export const PLATFORM_CHIPS = [
 const listNames = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
 export function nextQuestion(s: OnboardingState): Question {
-  if (!s.me) return { id: "me", text: "Hi! I'm School Hub. In about two minutes, I'll set everything up for your family. First, what should I call you?", placeholder: "Your first name" };
+  if (!s.me) return { id: "me", text: "Hi! Welcome to Involved. In about two minutes, I'll set everything up for your family. First, what should I call you?", placeholder: "Your first name" };
   if (!s.kids.length)
     return {
       id: "kids",

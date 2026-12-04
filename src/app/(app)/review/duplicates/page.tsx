@@ -7,7 +7,7 @@ import { requireFamily } from "@/lib/server/context";
 import { findDuplicateItems, pickKeeper } from "@/lib/server/duplicates";
 import { fmt } from "@/lib/time";
 
-export const metadata = { title: "Duplicates · School Hub" };
+export const metadata = { title: "Duplicates · Involved" };
 
 /** Saved items that look like the same thing from different sources — merge with one tap. */
 export default async function DuplicatesPage() {
@@ -35,8 +35,8 @@ export default async function DuplicatesPage() {
               <Card key={g.map((i) => i.id).join()} className="space-y-3 p-4">
                 <ul className="space-y-2">
                   {g.map((i) => (
-                    <li key={i.id} className={`rounded-xl p-2.5 ${i.id === keep.id ? "bg-indigo-50" : "bg-slate-50"}`}>
-                      <p className="text-[15px] font-semibold">{i.title} {i.id === keep.id && <span className="text-xs font-medium text-indigo-700">· will keep</span>}</p>
+                    <li key={i.id} className={`rounded-xl p-2.5 ${i.id === keep.id ? "bg-brand-50" : "bg-slate-50"}`}>
+                      <p className="text-[15px] font-semibold">{i.title} {i.id === keep.id && <span className="text-xs font-medium text-brand-700">· will keep</span>}</p>
                       <p className="text-xs text-slate-600">{when(i)} · {i.item_sources.map(sourceName).join(", ") || "Added by hand"}</p>
                       <div className="mt-1 flex flex-wrap gap-1"><WhoChips item={i} ctx={ctx} /></div>
                     </li>

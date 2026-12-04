@@ -20,7 +20,7 @@ export function Typewriter({ text, onDone, speed = 16 }: { text: string; onDone?
   return (
     <span>
       <span aria-hidden="true">{text.slice(0, n)}</span>
-      {n < text.length && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse bg-indigo-500" aria-hidden="true" />}
+      {n < text.length && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse bg-brand-500" aria-hidden="true" />}
       <span className="sr-only">{text}</span>
     </span>
   );

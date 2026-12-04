@@ -175,7 +175,7 @@ export async function applyOnboarding(plan: OnboardingPlan): Promise<{ error?: s
     if (!invErr) {
       inviteLink = `${env.appUrl()}/invite/${token}`;
       if (features.email())
-        await sendEmail(p.invite.email, `${p.me} invited you to ${p.familyName} on School Hub`, `${p.me} set up School Hub for your family and invited you.\n\nJoin: ${inviteLink}\n\nThis link expires in 7 days.`, `<p>${escapeHtml(p.me)} set up School Hub for your family and invited you.</p><p><a href="${inviteLink}">Join ${escapeHtml(p.familyName)}</a></p>`);
+        await sendEmail(p.invite.email, `${p.me} invited you to ${p.familyName} on Involved`, `${p.me} set up Involved for your family and invited you.\n\nJoin: ${inviteLink}\n\nThis link expires in 7 days.`, `<p>${escapeHtml(p.me)} set up Involved for your family and invited you.</p><p><a href="${inviteLink}">Join ${escapeHtml(p.familyName)}</a></p>`);
     }
   }
   await supabase.from("audit_events").insert({ family_id: familyId, user_id: user.id, action: "onboarding.completed", metadata: { kids: p.kids.length, schools: p.schools.length, events: added } });

@@ -56,13 +56,13 @@ export function OnboardingForm({ timezones, defaultTz }: { timezones: string[]; 
             </Card>
           ))}
         </div>
-        <button type="button" onClick={() => setKids([...kids, Math.max(...kids) + 1])} className="mt-3 inline-flex items-center gap-1.5 px-1 text-sm font-semibold text-indigo-600">
+        <button type="button" onClick={() => setKids([...kids, Math.max(...kids) + 1])} className="mt-3 inline-flex items-center gap-1.5 px-1 text-sm font-semibold text-brand-600">
           <Icon name="plus" className="h-4 w-4" /> Add another child
         </button>
       </div>
 
       <FormError message={state?.error} />
-      <SubmitButton className="w-full" pendingText="Setting up…">Create our School Hub</SubmitButton>
+      <SubmitButton className="w-full" pendingText="Setting up…">Create our Involved</SubmitButton>
     </form>
   );
 }

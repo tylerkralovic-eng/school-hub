@@ -7,7 +7,7 @@ import { ITEM_SELECT, childOrFilter, receivedAt, type ItemView } from "@/lib/ser
 import { addDays, todayIn, utcToZoned } from "@/lib/time";
 import { CATEGORY_LABELS, type ItemCategory } from "@/lib/types";
 
-export const metadata = { title: "Inbox · School Hub" };
+export const metadata = { title: "Inbox · Involved" };
 
 const TYPES = [
   { v: "", l: "All" },
@@ -61,7 +61,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       <PageTitle title="Inbox" subtitle={`${items.length} ${items.length === 1 ? "update" : "updates"}, newest first`} />
       <nav aria-label="Filter by type" className="grid grid-cols-4 gap-1 rounded-xl bg-slate-200/70 p-1">
         {TYPES.map((t) => (
-          <Link key={t.v} href={href({ type: t.v || undefined })} aria-current={type === t.v ? "page" : undefined} className={`rounded-lg py-1.5 text-center text-sm font-medium ${type === t.v ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>{t.l}</Link>
+          <Link key={t.v} href={href({ type: t.v || undefined })} aria-current={type === t.v ? "page" : undefined} className={`rounded-lg py-1.5 text-center text-sm font-medium ${type === t.v ? "bg-white text-slate-900" : "text-slate-600"}`}>{t.l}</Link>
         ))}
       </nav>
       {(ctx.schools.length > 1 || category) && (

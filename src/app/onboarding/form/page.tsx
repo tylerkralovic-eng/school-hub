@@ -4,7 +4,7 @@ import { getUser } from "@/lib/server/context";
 import { COMMON_TIMEZONES } from "@/lib/time";
 import { signOut } from "@/app/actions/auth";
 
-export const metadata = { title: "Set up your family · School Hub" };
+export const metadata = { title: "Set up your family · Involved" };
 
 export default async function OnboardingPage() {
   const { supabase, user } = await getUser();

@@ -7,12 +7,12 @@ import { requireFamily } from "@/lib/server/context";
 import { receivedLabel } from "@/lib/time";
 import { CHANNEL_LABELS } from "@/lib/types";
 
-export const metadata = { title: "Add · School Hub" };
+export const metadata = { title: "Add · Involved" };
 export const maxDuration = 300;
 
 const STATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: "Waiting", tone: "bg-slate-100 text-slate-600" },
-  processing: { label: "Reading…", tone: "bg-indigo-50 text-indigo-700" },
+  processing: { label: "Reading…", tone: "bg-brand-50 text-brand-700" },
   needs_review: { label: "Review", tone: "bg-amber-100 text-amber-800" },
   done: { label: "Done", tone: "bg-emerald-50 text-emerald-700" },
   failed: { label: "Failed", tone: "bg-rose-50 text-rose-700" },
@@ -43,7 +43,7 @@ export default async function AddPage() {
         {!recent?.length ? (
           <p className="rounded-2xl bg-white/60 px-4 py-3 text-sm text-slate-500">Nothing yet.</p>
         ) : (
-          <Card className="divide-y divide-slate-100">
+          <Card className="divide-y divide-line">
             {recent.map((d) => (
               <Link key={d.id} href={`/review/${d.batch_id}`} className="flex items-center gap-3 px-4 py-3">
                 <Icon name={d.channel === "paste" || d.channel === "sms" ? "text" : d.channel === "gmail" ? "mail" : "file"} className="h-5 w-5 shrink-0 text-slate-400" />

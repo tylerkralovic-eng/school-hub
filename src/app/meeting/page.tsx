@@ -1,3 +1,5 @@
+import { kidHex } from "@/lib/kid-colors";
+import { BrandLandscape, BrandMark } from "@/components/BrandLogo";
 import { Star } from "@/components/behavior/Mark";
 import { DeckViewer } from "@/components/meeting/DeckViewer";
 import { MeetingControls } from "@/components/meeting/MeetingControls";
@@ -9,10 +11,9 @@ import { loadDeck, type Deck, type KidWeek } from "@/lib/server/meeting";
 import { fmt, fmtTime, todayIn, zonedToUtc } from "@/lib/time";
 import { CATEGORY_LABELS } from "@/lib/types";
 
-export const metadata = { title: "Family meeting · School Hub" };
+export const metadata = { title: "Family meeting · Involved" };
 
-const HEX: Record<string, string> = { violet: "#7c3aed", teal: "#0d9488", amber: "#d97706", rose: "#e11d48", sky: "#0284c7", emerald: "#059669" };
-const hexOf = (c: { color: string }) => HEX[c.color] ?? HEX.violet;
+const hexOf = (c: { color: string }) => kidHex(c);
 const time12 = (t: string) => {
   const [h, m] = t.slice(0, 5).split(":").map(Number);
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
@@ -22,13 +23,13 @@ const time12 = (t: string) => {
 
 function Slide({ children, className = "", label }: { children: React.ReactNode; className?: string; label: string }) {
   return (
-    <section aria-label={label} className={`deck-slide @container relative aspect-video w-full overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-200 ${className}`}>
+    <section aria-label={label} className={`deck-slide @container relative aspect-video w-full overflow-hidden rounded-2xl ring-1 ring-line ${className}`}>
       <div className="absolute inset-0 flex flex-col p-[4.5cqw]">{children}</div>
     </section>
   );
 }
 
-function Head({ kicker, title, color = "#4f46e5" }: { kicker: string; title: string; color?: string }) {
+function Head({ kicker, title, color = "#183d32" }: { kicker: string; title: string; color?: string }) {
   return (
     <header className="mb-[2.5cqw]">
       <p className="text-[1.6cqw] font-bold uppercase tracking-[0.14em]" style={{ color }}>{kicker}</p>
@@ -43,7 +44,7 @@ function DayMark({ k, d }: { k: KidWeek; d: KidWeek["days"][number] }) {
     return (
       <span className="flex h-[8cqw] items-center justify-center gap-[0.7cqw]" role="img" aria-label={`${d.label}`}>
         {Array.from({ length: max }, (_, i) => (
-          <span key={i} className="h-[2.4cqw] w-[2.4cqw] rounded-full" style={{ background: d.count != null && i < d.count ? d.color : "#e2e8f0" }} />
+          <span key={i} className="h-[2.4cqw] w-[2.4cqw] rounded-full" style={{ background: d.count != null && i < d.count ? d.color : "#e5ebdd" }} />
         ))}
       </span>
     );
@@ -56,7 +57,7 @@ function DayMark({ k, d }: { k: KidWeek; d: KidWeek["days"][number] }) {
     );
   return (
     <span className="flex h-[8cqw] items-center justify-center">
-      <span role="img" aria-label={d.label} className="h-[6cqw] w-[6cqw] rounded-full" style={{ background: d.color ?? "transparent", border: d.color ? `0.4cqw solid ${d.stroke ?? d.color}` : "0.4cqw dashed #cbd5e1" }} />
+      <span role="img" aria-label={d.label} className="h-[6cqw] w-[6cqw] rounded-full" style={{ background: d.color ?? "transparent", border: d.color ? `0.4cqw solid ${d.stroke ?? d.color}` : "0.4cqw dashed #bfc8ba" }} />
     </span>
   );
 }
@@ -64,7 +65,7 @@ function DayMark({ k, d }: { k: KidWeek; d: KidWeek["days"][number] }) {
 function Bar({ pct, done, color }: { pct: number; done: boolean; color: string }) {
   return (
     <div className="h-[1.3cqw] overflow-hidden rounded-full bg-slate-200/80">
-      <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: done ? "#10b981" : color }} />
+      <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 2)}%`, background: done ? "#2f6b4c" : color }} />
     </div>
   );
 }
@@ -87,12 +88,16 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
   slides.push({
     title: "Welcome",
     node: (
-      <Slide label="Welcome" className="bg-indigo-600 text-white ring-indigo-700">
-        <p className="text-[1.8cqw] font-bold uppercase tracking-[0.16em] text-indigo-200">{ctx.family.name} · Family meeting</p>
+      <Slide label="Welcome" className="bg-forest text-ivory ring-brand-700">
+        <BrandLandscape className="absolute inset-x-0 bottom-0 h-[38%] w-full opacity-70" />
+        <div className="flex items-center justify-between">
+          <p className="text-[1.8cqw] font-bold uppercase tracking-[0.16em] text-lime">{ctx.family.name} · Family meeting</p>
+          <span className="flex items-center gap-[0.6cqw]"><BrandMark tone="dark" className="h-[3.2cqw] w-[3.2cqw]" /><span className="text-[2cqw] font-bold tracking-tight">involved<span className="text-lime">.</span></span></span>
+        </div>
         <h2 className="mt-[1cqw] text-[7cqw] font-bold leading-none tracking-tight">{dayName(deck.date, { weekday: "long", month: "long", day: "numeric" })}</h2>
-        <div className="mt-auto grid grid-cols-2 gap-[3cqw]">
+        <div className="relative mt-auto grid grid-cols-2 gap-[3cqw]">
           <div>
-            <p className="text-[1.6cqw] font-semibold uppercase tracking-wider text-indigo-200">Tonight</p>
+            <p className="text-[1.6cqw] font-semibold uppercase tracking-wider text-lime">Tonight</p>
             <ol className="mt-[1cqw] space-y-[0.6cqw] text-[2.3cqw] font-medium">
               {deck.kids.length > 0 && <li>1. How the week went</li>}
               {deck.kids.length > 0 && <li>2. Points &amp; prizes</li>}
@@ -101,8 +106,8 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
               <li>{deck.kids.length > 0 ? 5 : 3}. Value of the week</li>
             </ol>
           </div>
-          <div className="self-end rounded-[2cqw] bg-white/12 p-[2.5cqw] ring-1 ring-white/20">
-            <p className="text-[1.6cqw] font-semibold uppercase tracking-wider text-indigo-200">This week&apos;s value</p>
+          <div className="self-end rounded-[2cqw] bg-brand-800/80 p-[2.5cqw] ring-1 ring-white/15">
+            <p className="text-[1.6cqw] font-semibold uppercase tracking-wider text-lime">This week&apos;s value</p>
             <p className="mt-[0.5cqw] text-[4cqw] font-bold leading-tight">{deck.value.name}</p>
           </div>
         </div>
@@ -144,7 +149,7 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
       title: "Points & prizes",
       node: (
         <Slide label="Points and prizes" className="bg-amber-50">
-          <Head kicker="Points & prizes" title="What are we working toward?" color="#b45309" />
+          <Head kicker="Points & prizes" title="What are we working toward?" color="#93651c" />
           <div className={`grid flex-1 gap-[2cqw] ${kidsWithPrizes.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
             {kidsWithPrizes.slice(0, 4).map((k) => {
               const color = hexOf(k.child);
@@ -181,7 +186,7 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
     title: "Next week",
     node: (
       <Slide label="Next week" className="bg-white">
-        <Head kicker="Next week" title={`${dayName(deck.nextWeek[0].day, { month: "short", day: "numeric" })} – ${dayName(deck.nextWeek[6].day, { month: "short", day: "numeric" })}`} color="#0284c7" />
+        <Head kicker="Next week" title={`${dayName(deck.nextWeek[0].day, { month: "short", day: "numeric" })} – ${dayName(deck.nextWeek[6].day, { month: "short", day: "numeric" })}`} color="#376cba" />
         <div className="grid flex-1 grid-cols-7 gap-[1cqw]">
           {deck.nextWeek.map((d) => {
             const shown = d.items.slice(0, busiest > 5 ? 4 : 5);
@@ -224,7 +229,7 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
     title: "Coming up",
     node: (
       <Slide label="Coming up" className="bg-white">
-        <Head kicker="Coming up" title="Important dates ahead" color="#e11d48" />
+        <Head kicker="Coming up" title="Important dates ahead" color="#a83240" />
         {deck.comingUp.length === 0 ? (
           <p className="text-[2.2cqw] text-slate-500">Nothing big on the calendar for the next month.</p>
         ) : (
@@ -254,17 +259,17 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
   slides.push({
     title: "Value of the week",
     node: (
-      <Slide label="Value of the week" className="bg-emerald-50 ring-emerald-100">
-        <p className="text-[1.6cqw] font-bold uppercase tracking-[0.14em] text-emerald-700">Value of the week</p>
-        <h2 className="mt-[0.4cqw] text-[7cqw] font-bold leading-none tracking-tight text-emerald-950">{deck.value.name}</h2>
-        <p className="mt-[1.6cqw] max-w-[80%] text-[3cqw] font-medium leading-snug text-emerald-900">{deck.value.kid}</p>
+      <Slide label="Value of the week" className="bg-mist ring-line">
+        <p className="text-[1.6cqw] font-bold uppercase tracking-[0.14em] text-forest">Value of the week</p>
+        <h2 className="mt-[0.4cqw] text-[7cqw] font-bold leading-none tracking-tight text-ink">{deck.value.name}</h2>
+        <p className="mt-[1.6cqw] max-w-[80%] text-[3cqw] font-medium leading-snug text-forest">{deck.value.kid}</p>
         <div className="mt-auto grid grid-cols-2 gap-[2cqw]">
-          <div className="rounded-[1.8cqw] bg-white p-[2.2cqw] ring-1 ring-emerald-200/70">
-            <p className="text-[1.5cqw] font-bold uppercase tracking-wider text-emerald-700">Let&apos;s talk</p>
+          <div className="rounded-[1.8cqw] bg-white p-[2.2cqw] ring-1 ring-line">
+            <p className="text-[1.5cqw] font-bold uppercase tracking-wider text-forest">Let&apos;s talk</p>
             <p className="mt-[0.6cqw] text-[2.3cqw] font-semibold leading-snug text-slate-900">{deck.value.ask}</p>
           </div>
-          <div className="rounded-[1.8cqw] bg-emerald-600 p-[2.2cqw] text-white">
-            <p className="text-[1.5cqw] font-bold uppercase tracking-wider text-emerald-100">This week, let&apos;s try</p>
+          <div className="rounded-[1.8cqw] bg-forest p-[2.2cqw] text-ivory">
+            <p className="text-[1.5cqw] font-bold uppercase tracking-wider text-lime">This week, let&apos;s try</p>
             <p className="mt-[0.6cqw] text-[2.3cqw] font-semibold leading-snug">{deck.value.try}</p>
           </div>
         </div>
@@ -275,15 +280,15 @@ function buildSlides(deck: Deck, ctx: FamilyContext) {
   slides.push({
     title: "Wrap-up",
     node: (
-      <Slide label="Wrap-up" className="bg-indigo-600 text-white ring-indigo-700">
-        <p className="text-[1.6cqw] font-bold uppercase tracking-[0.14em] text-indigo-200">Before we go</p>
+      <Slide label="Wrap-up" className="bg-forest text-ivory ring-brand-700">
+        <p className="text-[1.6cqw] font-bold uppercase tracking-[0.14em] text-lime">Before we go</p>
         <h2 className="mt-[0.4cqw] text-[5.5cqw] font-bold leading-none tracking-tight">Anything else?</h2>
         <ul className="mt-[3cqw] space-y-[1.4cqw] text-[2.6cqw] font-medium">
           <li>⭐ One thing each person is proud of</li>
           <li>💬 Anything that&apos;s bothering anyone?</li>
           <li>🎉 Pick one fun thing to do together this week</li>
         </ul>
-        <p className="mt-auto text-[1.9cqw] text-indigo-100">
+        <p className="mt-auto text-[1.9cqw] text-sage">
           {deck.settings ? `Next meeting: ${DAY_NAMES[deck.settings.day]} at ${time12(deck.settings.time)}` : "Same time next week?"}
         </p>
       </Slide>
@@ -311,7 +316,7 @@ export default async function MeetingPage({ searchParams }: { searchParams: Prom
   const title = `Family meeting · ${fmt(zonedToUtc(deck.date, "12:00", ctx.family.timezone), ctx.family.timezone, { weekday: "short", month: "short", day: "numeric" })}`;
 
   return (
-    <main className="min-h-dvh bg-[#f4f3ef] pb-16">
+    <main className="min-h-dvh bg-ivory pb-16">
       <DeckViewer slides={slides.map((s) => s.node)} titles={slides.map((s) => s.title)} title={title} settingsHref="#meeting-settings" />
       <MeetingControls
         date={deck.date}

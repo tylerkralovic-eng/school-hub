@@ -30,13 +30,13 @@ export async function POST(req: Request) {
   const link = body.match(/^link\s+(\d{6})$/i);
   if (link) {
     const { data: pending } = await db.from("member_phones").select("*").eq("verification_code", `LINK ${link[1]}`).gt("code_expires_at", new Date().toISOString()).is("verified_at", null).maybeSingle();
-    if (!pending) return twiml("That code is invalid or expired. Get a new one in School Hub → Connections.");
+    if (!pending) return twiml("That code is invalid or expired. Get a new one in Involved → Connections.");
     const { data: taken } = await db.from("member_phones").select("id, user_id").eq("phone_e164", from).maybeSingle();
-    if (taken && taken.user_id !== pending.user_id) return twiml("This phone is already linked to another School Hub account.");
+    if (taken && taken.user_id !== pending.user_id) return twiml("This phone is already linked to another Involved account.");
     if (taken) await db.from("member_phones").delete().eq("id", taken.id);
     await db.from("member_phones").update({ phone_e164: from, verified_at: new Date().toISOString(), verification_code: null }).eq("id", pending.id);
     await db.from("audit_events").insert({ family_id: pending.family_id, user_id: pending.user_id, action: "sms.phone_linked" });
-    return twiml("Linked! Forward school texts to this number and they'll appear in School Hub for review.");
+    return twiml("Linked! Forward school texts to this number and they'll appear in Involved for review.");
   }
 
   const { data: phone } = await db.from("member_phones").select("family_id, user_id").eq("phone_e164", from).not("verified_at", "is", null).maybeSingle();

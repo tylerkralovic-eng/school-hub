@@ -39,7 +39,7 @@ export function meetingIcs(opts: { familyId: string; familyName: string; tz: str
   })();
   const stamp = (opts.now ?? new Date()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//School Hub//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Involved//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:family-meeting-${opts.familyId}@${opts.host}`,
     `DTSTAMP:${stamp}`,

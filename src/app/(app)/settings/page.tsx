@@ -4,13 +4,14 @@ import { saveCheckinTime } from "@/app/actions/behavior";
 import { EnablePush } from "@/components/EnablePush";
 import { createInvite, deleteChild, deleteSchool, removeMember, revokeInvite, saveChild, saveSchool, updateFamily, updateProfile } from "@/app/actions/family";
 import { ActionForm, ConfirmButton } from "@/components/ActionForm";
-import { Icon, type IconName } from "@/components/Icon";
-import { Card, ChildAvatar, Field, PageTitle, SectionHeader, buttonClass, inputClass } from "@/components/ui";
+import { Icon } from "@/components/Icon";
+import { Card, ChildAvatar, Field, PageTitle, SectionHeader, buttonClass, colorOf, inputClass } from "@/components/ui";
 import { requireFamily } from "@/lib/server/context";
 import { COMMON_TIMEZONES, fmt } from "@/lib/time";
 import { CHILD_COLORS } from "@/lib/types";
+import { kidColorLabel } from "@/lib/kid-colors";
 
-export const metadata = { title: "Settings · School Hub" };
+export const metadata = { title: "Settings · Involved" };
 
 export default async function SettingsPage() {
   const ctx = await requireFamily();
@@ -25,22 +26,10 @@ export default async function SettingsPage() {
   const { data: checkin } = await ctx.supabase.from("checkin_settings").select("time").eq("family_id", ctx.family.id).maybeSingle();
   return (
     <div className="space-y-7 pb-6">
+      <Link href="/family" className="inline-flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-forest">← Family</Link>
       <PageTitle title="Settings" subtitle={ctx.email} />
-      <Card className="divide-y divide-slate-100">
-        {[
-          ["/connections", "Email & connections", "plug"],
-          ["/inbox", "School announcements", "inbox"],
-          ["/meeting", "Family meeting", "sparkle"],
-        ].map(([href, label, icon]) => (
-          <Link key={href} href={href} className="flex items-center gap-3 px-4 py-3.5 text-[15px] font-medium">
-            <Icon name={icon as IconName} className="h-5 w-5 text-slate-500" />
-            <span className="flex-1">{label}</span>
-            <Icon name="chevronRight" className="h-4 w-4 text-slate-400" />
-          </Link>
-        ))}
-      </Card>
       <Card className="space-y-3 p-4">
-        <h2 className="text-[15px] font-semibold">Pick-up check-in</h2>
+        <h2 className="text-[16px] font-bold">Pick-up check-in</h2>
         <form action={saveCheckinTime} className="flex items-center gap-2">
           <label htmlFor="checkin-time" className="flex-1 text-[15px]">Remind us at</label>
           <input id="checkin-time" type="time" name="time" defaultValue={(checkin?.time ?? "15:00").slice(0, 5)} className={`${inputClass} w-32`} />
@@ -83,7 +72,7 @@ export default async function SettingsPage() {
           ))}
           <Card className="p-4">
             <details>
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-indigo-600 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-brand-600 [&::-webkit-details-marker]:hidden">
                 <Icon name="plus" className="h-4 w-4" /> Add a child
               </summary>
               <div className="mt-4">
@@ -99,7 +88,7 @@ export default async function SettingsPage() {
       {/* Schools */}
       <section>
         <SectionHeader title="Schools" />
-        <Card className="divide-y divide-slate-100">
+        <Card className="divide-y divide-line">
           {ctx.schools.map((s) => (
             <details key={s.id} className="px-4 py-3">
               <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] [&::-webkit-details-marker]:hidden">
@@ -119,7 +108,7 @@ export default async function SettingsPage() {
             </details>
           ))}
           <details className="px-4 py-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-indigo-600 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-brand-600 [&::-webkit-details-marker]:hidden">
               <Icon name="plus" className="h-4 w-4" /> Add a school
             </summary>
             <div className="mt-3">
@@ -134,7 +123,7 @@ export default async function SettingsPage() {
       {/* Parents */}
       <section>
         <SectionHeader title="Parents & caregivers" />
-        <Card className="divide-y divide-slate-100">
+        <Card className="divide-y divide-line">
           {ctx.members.map((m) => (
             <div key={m.user_id} className="flex items-center gap-3 px-4 py-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700">{m.display_name[0]}</span>
@@ -189,7 +178,7 @@ export default async function SettingsPage() {
               <input id="display_name" name="display_name" defaultValue={ctx.me.display_name} required className={inputClass} />
             </Field>
             <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" name="digest" defaultChecked={ctx.me.digest_enabled} className="mt-0.5 h-5 w-5 rounded border-slate-300 accent-indigo-600" />
+              <input type="checkbox" name="digest" defaultChecked={ctx.me.digest_enabled} className="mt-0.5 h-5 w-5 rounded border-slate-300 accent-brand-600" />
               <span>
                 <span className="font-medium">Morning email digest</span>
                 <span className="block text-slate-500">Today&apos;s events, tasks due soon and items to review.</span>
@@ -230,7 +219,7 @@ export default async function SettingsPage() {
 
       <section>
         <SectionHeader title="Privacy & data" />
-        <Card className="divide-y divide-slate-100">
+        <Card className="divide-y divide-line">
           <Link href="/settings/data" className="flex items-center justify-between px-4 py-3 text-[15px]">
             Export or delete your data <Icon name="chevronRight" className="h-4 w-4 text-slate-400" />
           </Link>
@@ -238,7 +227,7 @@ export default async function SettingsPage() {
             Activity log <Icon name="chevronRight" className="h-4 w-4 text-slate-400" />
           </Link>
           <Link href="/privacy" className="flex items-center justify-between px-4 py-3 text-[15px]">
-            How School Hub handles your data <Icon name="chevronRight" className="h-4 w-4 text-slate-400" />
+            How Involved handles your data <Icon name="chevronRight" className="h-4 w-4 text-slate-400" />
           </Link>
         </Card>
       </section>
@@ -277,8 +266,8 @@ function ChildFields({ child, schools }: { child?: { first_name: string; grade: 
           {CHILD_COLORS.map((c) => (
             <label key={c} className="cursor-pointer">
               <input type="radio" name="color" value={c} defaultChecked={child ? child.color === c : undefined} className="peer sr-only" />
-              <span className={`block h-7 w-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-slate-900 peer-focus-visible:ring-2 ${{ violet: "bg-violet-500", teal: "bg-teal-500", amber: "bg-amber-500", rose: "bg-rose-500", sky: "bg-sky-500", emerald: "bg-emerald-500" }[c]}`} />
-              <span className="sr-only">{c}</span>
+              <span className={`block h-7 w-7 rounded-full ring-offset-2 peer-checked:ring-2 peer-checked:ring-slate-900 peer-focus-visible:ring-2 ${colorOf({ color: c }).dot}`} />
+              <span className="sr-only">{kidColorLabel(c)}</span>
             </label>
           ))}
         </div>

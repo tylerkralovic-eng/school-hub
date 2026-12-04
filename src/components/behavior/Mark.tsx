@@ -17,7 +17,7 @@ export function Mark({ shape, fill, stroke, count, max, size = 24, label }: { sh
     return (
       <span role={label ? "img" : undefined} aria-label={label} className="inline-flex flex-wrap items-center justify-center gap-[3px]" style={{ maxWidth: size * 1.6 }}>
         {Array.from({ length: m }, (_, i) => (
-          <span key={i} className="rounded-full" style={{ width: dot, height: dot, background: count == null ? "#e2e8f0" : i < n ? fill : "#e2e8f0" }} />
+          <span key={i} className="rounded-full" style={{ width: dot, height: dot, background: count == null ? "#e5ebdd" : i < n ? fill : "#e5ebdd" }} />
         ))}
       </span>
     );
@@ -25,5 +25,5 @@ export function Mark({ shape, fill, stroke, count, max, size = 24, label }: { sh
   // Not logged: faint, so it never looks like a real (e.g. white) star.
   if (shape === "star")
     return fill ? <Star fill={fill} stroke={stroke ?? fill} size={size} label={label} /> : <span className="opacity-30"><Star fill="#f8fafc" stroke="#94a3b8" size={size} label={label} /></span>;
-  return <span role={label ? "img" : undefined} aria-label={label} className="inline-block rounded-full" style={{ width: size * 0.8, height: size * 0.8, background: fill ?? "transparent", border: fill ? `2px solid ${stroke ?? fill}` : "2px dashed #cbd5e1" }} />;
+  return <span role={label ? "img" : undefined} aria-label={label} className="inline-block rounded-full" style={{ width: size * 0.8, height: size * 0.8, background: fill ?? "transparent", border: fill ? `2px solid ${stroke ?? fill}` : "2px dashed #bfc8ba" }} />;
 }

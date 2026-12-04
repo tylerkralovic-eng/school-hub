@@ -72,7 +72,7 @@ await step("inbox lists the item with its source and filters by type", async () 
 await step("connections page is honest about what isn't set up", async () => {
   await p1.goto(BASE + "/connections");
   await p1.getByRole("heading", { name: "Connect", exact: true }).waitFor();
-  assert(await p1.getByText(/Coming soon to your School Hub: .*reading Gmail/).isVisible(), "should say Gmail isn't available yet");
+  assert(await p1.getByText(/Coming soon to your Involved: .*reading Gmail/).isVisible(), "should say Gmail isn't available yet");
   assert(!(await p1.getByText("Connect Gmail").count()), "Gmail button shown although not configured");
   await p1.screenshot({ path: SHOTS + "/m5-connections.png", fullPage: true });
 });
@@ -89,7 +89,7 @@ await step("SMS: parent links a phone by texting a code", async () => {
   assert(bad.status === 403, "bad signature accepted");
   const res = await twilioPost({ From: PHONE, Body: code, MessageSid: "SMlink1" });
   assert((await res.text()).includes("Linked"), "link reply missing");
-  await p1.getByRole("heading", { name: "Text School Hub anything" }).waitFor({ timeout: 15000 }); // flips by itself
+  await p1.getByRole("heading", { name: "Text Involved anything" }).waitFor({ timeout: 15000 }); // flips by itself
   assert((await p1.getByRole("link", { name: /Text \(555\) 555-0100/ }).getAttribute("href")) === "sms:+15555550100", "text link wrong");
   const vcf = await p1.request.get(BASE + "/api/contact");
   assert((await vcf.text()).includes("TEL;TYPE=CELL:+15555550100"), "vCard missing number");

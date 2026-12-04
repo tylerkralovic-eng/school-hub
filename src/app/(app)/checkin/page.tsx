@@ -4,7 +4,7 @@ import { loadBehavior } from "@/lib/server/behavior";
 import { quickKids } from "@/lib/server/checkin";
 import { requireFamily } from "@/lib/server/context";
 
-export const metadata = { title: "Check-in · School Hub" };
+export const metadata = { title: "Check-in · Involved" };
 
 /** Where the pick-up notification lands: one tap logs everyone. */
 export default async function CheckinPage() {
@@ -15,13 +15,13 @@ export default async function CheckinPage() {
     <div className="space-y-5 pt-4">
       <h1 className="px-1 text-[26px] font-semibold tracking-tight">How was school today?</h1>
       {kids.length ? (
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-slate-200/70">
+        <div className="rounded-2xl bg-white p-5 border border-line">
           <QuickCheckIn kids={kids} day={today} big />
         </div>
       ) : (
-        <p className="px-1 text-[16px] text-slate-600">Set up points first. <Link href="/points/setup" className="font-semibold text-indigo-600">Set up</Link></p>
+        <p className="px-1 text-[16px] text-slate-600">Set up points first. <Link href="/points/setup" className="font-semibold text-brand-600">Set up</Link></p>
       )}
-      <Link href="/" className="block text-center text-[15px] font-semibold text-indigo-600">Home</Link>
+      <Link href="/" className="block text-center text-[15px] font-semibold text-brand-600">Home</Link>
     </div>
   );
 }

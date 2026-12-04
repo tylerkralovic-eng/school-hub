@@ -7,7 +7,7 @@ import { getChildFilter } from "@/lib/server/filters";
 import { ITEM_SELECT, childOrFilter, type ItemView } from "@/lib/server/items";
 import { addDays, fmt, fmtTime, todayIn, utcToZoned, zonedToUtc } from "@/lib/time";
 
-export const metadata = { title: "Calendar · School Hub" };
+export const metadata = { title: "Calendar · Involved" };
 
 interface Entry { key: string; day: string; type: "event" | "deadline"; item: ItemView }
 
@@ -94,7 +94,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             const isToday = d === today;
             const inner = (
               <>
-                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${isToday ? "bg-indigo-600 font-semibold text-white" : closed ? "bg-rose-50 font-medium text-rose-700" : "text-slate-800"}`}>{Number(d.slice(8))}</span>
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm ${isToday ? "bg-brand-600 font-semibold text-white" : closed ? "bg-rose-50 font-medium text-rose-700" : "text-slate-800"}`}>{Number(d.slice(8))}</span>
                 <span className="mt-0.5 flex h-1.5 gap-0.5">
                   {[...new Set(es.map((e) => dotColor(e.item)))].slice(0, 3).map((c) => <span key={c} className={`h-1.5 w-1.5 rounded-full ${c}`} />)}
                 </span>
@@ -110,7 +110,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       </Card>
 
       {agendaDays.length === 0 ? (
-        <EmptyState icon="calendar" title={`Nothing ${ym === today.slice(0, 7) ? "coming up" : "scheduled"} in ${monthLabel.split(" ")[0]}`} body="Add a school calendar photo and School Hub will fill this in." action={<Link href="/add" className={buttonClass.primary}>Add a calendar</Link>} />
+        <EmptyState icon="calendar" title={`Nothing ${ym === today.slice(0, 7) ? "coming up" : "scheduled"} in ${monthLabel.split(" ")[0]}`} body="Add a school calendar photo and Involved will fill this in." action={<Link href="/add" className={buttonClass.primary}>Add a calendar</Link>} />
       ) : (
         agendaDays.map((d) => (
           <section key={d} id={`day-${d}`} className="scroll-mt-24 space-y-2">
@@ -118,7 +118,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               {d === today ? "Today" : d === addDays(today, 1) ? "Tomorrow" : fmt(zonedToUtc(d, "12:00", tz), tz, { weekday: "long" })}
               <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">{fmt(zonedToUtc(d, "12:00", tz), tz, { month: "short", day: "numeric" })}</span>
             </h3>
-            <Card className="divide-y divide-slate-100">
+            <Card className="divide-y divide-line">
               {byDay.get(d)!.map((e) => {
                 const it = e.item;
                 const done = e.type === "deadline" && it.completed_at;
@@ -143,7 +143,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
         ))
       )}
       <p className="px-1 text-center text-xs text-slate-500">
-        Want these on your phone&apos;s calendar? <Link href="/connections#calendar" className="font-medium text-indigo-600">Subscribe</Link>
+        Want these on your phone&apos;s calendar? <Link href="/connections#calendar" className="font-medium text-brand-600">Subscribe</Link>
       </p>
     </div>
   );

@@ -39,13 +39,13 @@ export function DeckViewer({ slides, titles, title, settingsHref }: { slides: Re
 
   return (
     <>
-      <div className="no-print sticky top-0 z-30 border-b border-slate-200 bg-[#f4f3ef]/95 backdrop-blur">
+      <div className="no-print sticky top-0 z-30 border-b border-line bg-ivory/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3">
-          <Link href="/points" className="rounded-full px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/60">← Back</Link>
-          <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</h1>
+          <Link href="/family" className="flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-forest hover:bg-mist">← Family</Link>
+          <h1 className="min-w-0 flex-1 truncate text-[16px] font-bold">{title}</h1>
           <Link href={settingsHref} className="hidden rounded-full px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200/60 sm:inline">Settings</Link>
-          <button type="button" onClick={() => window.print()} className="rounded-full border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800">Save PDF</button>
-          <button type="button" onClick={() => start(0)} className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Present</button>
+          <button type="button" onClick={() => window.print()} className="min-h-11 rounded-[12px] border border-forest bg-surface px-3.5 text-sm font-bold text-forest">Save PDF</button>
+          <button type="button" onClick={() => start(0)} className="min-h-11 rounded-[12px] bg-forest px-4 text-sm font-bold text-ivory">Present</button>
         </div>
       </div>
 

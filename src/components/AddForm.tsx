@@ -110,7 +110,7 @@ export function AddForm({ who, aiReady }: { who: Who[]; aiReady: boolean }) {
       }
       const allRepeat = reg.uploads.every((u) => u.duplicate);
       if (!allRepeat) {
-        setPhase("Reading with AI — usually under a minute…");
+        setPhase("Reading it now — usually under a minute…");
         const res = await processBatch(reg.batchId);
         if (!res.ok) throw new Error(res.error);
       }
@@ -127,12 +127,12 @@ export function AddForm({ who, aiReady }: { who: Who[]; aiReady: boolean }) {
     <div className="space-y-5">
       {!aiReady && (
         <p role="status" className="rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950">
-          Reading documents isn&apos;t switched on yet for this School Hub. (Owner: add ANTHROPIC_API_KEY in Vercel and redeploy.)
+          Reading documents isn&apos;t switched on yet for this Involved. (Owner: add ANTHROPIC_API_KEY in Vercel and redeploy.)
         </p>
       )}
       <div role="tablist" aria-label="What are you adding?" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1">
         {(["files", "text"] as const).map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-lg py-2 text-sm font-semibold ${mode === m ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-lg py-2 text-sm font-semibold ${mode === m ? "bg-white text-slate-900" : "text-slate-600"}`}>
             {m === "files" ? "Photo or PDF" : "Type or say it"}
           </button>
         ))}
@@ -152,12 +152,12 @@ export function AddForm({ who, aiReady }: { who: Who[]; aiReady: boolean }) {
       {mode === "files" ? (
         <>
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" disabled={busy} onClick={() => cameraRef.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-5 text-sm font-semibold text-slate-800 shadow-sm active:scale-[0.98] disabled:opacity-50">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><Icon name="camera" className="h-6 w-6" /></span>
+            <button type="button" disabled={busy} onClick={() => cameraRef.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-5 text-sm font-semibold text-slate-800 active:scale-[0.98] disabled:opacity-50">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Icon name="camera" className="h-6 w-6" /></span>
               Take a photo
             </button>
-            <button type="button" disabled={busy} onClick={() => filesRef.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-5 text-sm font-semibold text-slate-800 shadow-sm active:scale-[0.98] disabled:opacity-50">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><Icon name="image" className="h-6 w-6" /></span>
+            <button type="button" disabled={busy} onClick={() => filesRef.current?.click()} className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-5 text-sm font-semibold text-slate-800 active:scale-[0.98] disabled:opacity-50">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-50 text-brand-600"><Icon name="image" className="h-6 w-6" /></span>
               Photos, screenshots, PDFs
             </button>
           </div>
@@ -165,7 +165,7 @@ export function AddForm({ who, aiReady }: { who: Who[]; aiReady: boolean }) {
           <input ref={filesRef} type="file" accept="image/*,application/pdf" multiple className="sr-only" aria-label="Choose photos or PDFs" data-testid="file-input" onChange={(e) => onPick(e.target.files)} />
 
           {files.length > 0 && (
-            <Card className="divide-y divide-slate-100">
+            <Card className="divide-y divide-line">
               {files.map((f, i) => (
                 <div key={i} className="flex items-center gap-3 px-3 py-2.5">
                   {f.preview ? (
@@ -187,8 +187,8 @@ export function AddForm({ who, aiReady }: { who: Who[]; aiReady: boolean }) {
           )}
           <FormError message={error} />
           {phase ? (
-            <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl bg-indigo-50 p-4 text-sm font-medium text-indigo-900">
-              <span className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" aria-hidden="true" />
+            <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl bg-brand-50 p-4 text-sm font-medium text-brand-900">
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" aria-hidden="true" />
               {phase}
             </div>
           ) : (
@@ -205,7 +205,7 @@ export function AddForm({ who, aiReady }: { who: Who[]; aiReady: boolean }) {
           <div className="relative">
             <textarea id="paste" name="text" rows={8} required value={text} onChange={(e) => setText(e.target.value)} placeholder={voice.canListen ? "Paste a school message — or tap the mic and say it: “Everley needs a costume for Friday's parade.”" : "Paste a teacher email, a Remind message, a text from school…"} className={`${inputClass} resize-y pb-14 leading-relaxed`} />
             {voice.canListen && (
-              <button type="button" onClick={() => { const before = text ? text.trimEnd() + " " : ""; voice.listen((t) => setText(before + t)); }} aria-label={voice.listening ? "Stop listening" : "Say it"} className={`absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full ${voice.listening ? "animate-pulse bg-rose-500 text-white" : "bg-indigo-600 text-white"}`}>
+              <button type="button" onClick={() => { const before = text ? text.trimEnd() + " " : ""; voice.listen((t) => setText(before + t)); }} aria-label={voice.listening ? "Stop listening" : "Say it"} className={`absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full ${voice.listening ? "animate-pulse bg-rose-500 text-white" : "bg-brand-600 text-white"}`}>
                 <MicIcon />
               </button>
             )}

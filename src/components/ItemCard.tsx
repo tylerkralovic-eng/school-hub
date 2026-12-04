@@ -89,7 +89,7 @@ export function ItemCard({ item, ctx, compact = false, back }: { item: ItemView;
   const first = sources[0];
 
   return (
-    <article className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${done ? "opacity-60" : ""}`}>
+    <article className={`rounded-2xl border border-line bg-white p-4 ${done ? "opacity-60" : ""}`}>
       <div className="flex gap-3">
         <KindIcon kind={item.kind} />
         <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export function ItemCard({ item, ctx, compact = false, back }: { item: ItemView;
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">{CATEGORY_LABELS[item.category]}</span>
             )}
             {assignee && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700">
                 <Icon name="user" className="h-3 w-3" /> {assignee.display_name}
               </span>
             )}
@@ -122,11 +122,11 @@ export function ItemCard({ item, ctx, compact = false, back }: { item: ItemView;
                 {receivedLabel(receivedAt(item), tz)}
                 {sources.length > 1 && ` · ${sources.length} sources`}
               </span>
-              <span className="shrink-0 font-medium text-indigo-600">Source</span>
-              <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-indigo-600 transition-transform group-open:rotate-180" />
+              <span className="shrink-0 font-medium text-brand-600">Source</span>
+              <Icon name="chevronDown" className="h-3.5 w-3.5 shrink-0 text-brand-600 transition-transform group-open:rotate-180" />
             </summary>
             <div className="mt-2 space-y-2">
-              {sources.length === 0 && <p className="text-xs text-slate-500">Created by a parent in School Hub on {fmt(item.created_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.</p>}
+              {sources.length === 0 && <p className="text-xs text-slate-500">Created by a parent in Involved on {fmt(item.created_at, tz, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.</p>}
               {sources.length > 1 && <p className="text-xs text-slate-500">Merged from {sources.length} sources describing the same thing.</p>}
               {sources.map((s, i) => (
                 <figure key={i} className="rounded-xl bg-slate-50 px-3 py-2.5">
@@ -136,11 +136,11 @@ export function ItemCard({ item, ctx, compact = false, back }: { item: ItemView;
                     {s.document && <span>· Received {fmt(s.document.received_at, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>}
                     {s.document && inboxLink(s.document, ctx.myEmails) ? (
                       <>
-                        <a href={inboxLink(s.document, ctx.myEmails)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600">Open in Gmail</a>
-                        <Link href={`/documents/${s.document.id}`} className="text-slate-500 underline">copy in School Hub</Link>
+                        <a href={inboxLink(s.document, ctx.myEmails)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-600">Open in Gmail</a>
+                        <Link href={`/documents/${s.document.id}`} className="text-slate-500 underline">copy in Involved</Link>
                       </>
                     ) : (
-                      s.document && <Link href={`/documents/${s.document.id}`} className="font-medium text-indigo-600">View original</Link>
+                      s.document && <Link href={`/documents/${s.document.id}`} className="font-medium text-brand-600">View original</Link>
                     )}
                   </figcaption>
                 </figure>

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 import { AcceptInviteForm } from "@/components/AcceptInviteForm";
 import { Notice, buttonClass } from "@/components/ui";
 import { getUser } from "@/lib/server/context";
 import { signOut } from "@/app/actions/auth";
 
-export const metadata = { title: "Join a family · School Hub" };
+export const metadata = { title: "Join a family · Involved" };
 
 export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -14,8 +15,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   return (
     <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-5 py-10">
       <div className="mb-8 flex items-center gap-2.5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">SH</span>
-        <span className="text-xl font-semibold tracking-tight">School Hub</span>
+        <BrandLogo />
       </div>
       {!user ? (
         <>
@@ -39,7 +39,7 @@ async function InviteForUser({ token, email, supabase }: { token: string; email:
   const { data } = await supabase.rpc("invite_preview", { p_token: token });
   const invite = data?.[0];
   if (!invite) return <Notice tone="error" title="Invitation not found">Ask for a new invitation link.</Notice>;
-  if (invite.used) return <Notice tone="warn" title="Already used">This invitation has already been accepted. <Link className="underline" href="/">Go to School Hub</Link></Notice>;
+  if (invite.used) return <Notice tone="warn" title="Already used">This invitation has already been accepted. <Link className="underline" href="/">Go to Involved</Link></Notice>;
   if (invite.expired) return <Notice tone="warn" title="Invitation expired">Ask for a new invitation link.</Notice>;
   if (invite.email.toLowerCase() !== email.toLowerCase())
     return (

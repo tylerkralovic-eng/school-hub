@@ -66,7 +66,7 @@ const paths: Record<string, React.ReactNode> = {
       <path d="m21 15-5-5L5 21" />
     </>
   ),
-  sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
+  idea: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z" />,
   shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   star: <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />,
@@ -132,6 +132,28 @@ const paths: Record<string, React.ReactNode> = {
       <path d="M21 3v5h-5M3 21v-5h5" />
     </>
   ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 7.5v.5" />
+    </>
+  ),
+  today: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="16" rx="3" />
+      <path d="M8 3v3M16 3v3M3.5 9.5h17" />
+      <path d="m9 15 2 2 4-4" />
+    </>
+  ),
+  family: (
+    <>
+      <circle cx="8.5" cy="8" r="3" />
+      <circle cx="16.5" cy="9.5" r="2.4" />
+      <path d="M3 20a5.5 5.5 0 0 1 11 0M13.5 20a4 4 0 0 1 7.5-1.8" />
+    </>
+  ),
+  chevron: <path d="m9 6 6 6-6 6" />,
+  heart: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />,
   link: (
     <>
       <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />

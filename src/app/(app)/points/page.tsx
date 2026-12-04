@@ -12,7 +12,7 @@ import { clientChoices, loadBehavior, shapeOf } from "@/lib/server/behavior";
 import { getChildFilter } from "@/lib/server/filters";
 import { addDays, fmt, zonedToUtc } from "@/lib/time";
 
-export const metadata = { title: "Points · School Hub" };
+export const metadata = { title: "Points · Involved" };
 
 export default async function PointsPage({ searchParams }: { searchParams: Promise<{ month?: string; setup?: string }> }) {
   const sp = await searchParams;
@@ -36,7 +36,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
     return (
       <div className="space-y-5 pb-6">
         <PageTitle title="Points" />
-        <EmptyState icon="sparkle" title="Track how school days go" body="Tell School Hub how each school tracks behavior — stars, Skittles, clip charts — and log each day with one tap." action={<Link href="/points/setup" className={buttonClass.primary}>Set it up</Link>} />
+        <EmptyState icon="star" title="Track how school days go" body="Tell Involved how each school tracks behavior — stars, Skittles, clip charts — and log each day with one tap." action={<Link href="/points/setup" className={buttonClass.primary}>Set it up</Link>} />
       </div>
     );
 
@@ -52,7 +52,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
           <Card key={kid.id} className="flex items-center gap-3 p-4">
             <ChildAvatar child={kid} size="h-9 w-9 text-sm" />
             <span className="flex-1 font-medium">{kid.first_name} isn&apos;t tracked yet</span>
-            <Link href="/points/setup" className="text-sm font-semibold text-indigo-600">Set up</Link>
+            <Link href="/points/setup" className="text-sm font-semibold text-brand-600">Set up</Link>
           </Card>
         );
         const shape = shapeOf(s);
@@ -62,7 +62,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
         const streak = currentStreak(s, mine);
         const prizes = rewards.filter((r) => r.child_id === kid.id);
         return (
-          <section key={kid.id} className="space-y-4 rounded-3xl border border-slate-200/80 bg-white p-4">
+          <section key={kid.id} className="space-y-4 rounded-2xl border border-line bg-white p-4">
             <div className="flex items-center gap-3">
               <ChildAvatar child={kid} size="h-10 w-10 text-base" />
               <div className="flex-1">
@@ -72,7 +72,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
             </div>
 
             {new Date(today + "T12:00:00Z").getUTCDay() % 6 !== 0 && (
-              <div className="rounded-2xl bg-indigo-50/70 p-3">
+              <div className="rounded-2xl bg-brand-50/70 p-3">
                 <CheckIn childId={kid.id} day={today} prompt={`Today · how was ${kid.first_name}'s day?`} choices={choices} shape={shape} max={s.count_max} current={values[today] ?? null} />
               </div>
             )}
@@ -99,7 +99,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
                       </div>
                       <span className={`text-sm font-semibold ${p.done ? "text-emerald-700" : "text-slate-600"}`}>{p.done ? "Earned!" : `${p.pts} / ${r.points_goal}`}</span>
                     </div>
-                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className="h-2.5 rounded-full" style={{ width: `${p.pct}%`, background: p.done ? "#10b981" : "#4f46e5" }} /></div>
+                    <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200"><div className="h-2.5 rounded-full" style={{ width: `${p.pct}%`, background: p.done ? "#2f6b4c" : "#183d32" }} /></div>
                     <div className="mt-2 flex gap-4 text-xs font-semibold">
                       {p.done && r.horizon === "big" && <form action={claimReward}><input type="hidden" name="id" value={r.id} /><button className="text-emerald-700">Mark as given</button></form>}
                       <form action={deleteReward}><input type="hidden" name="id" value={r.id} /><button className="text-slate-500">Remove</button></form>
@@ -109,13 +109,13 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
                 );
               })}
               <details className="rounded-2xl border border-dashed border-slate-300 p-3">
-                <summary className="cursor-pointer text-sm font-semibold text-indigo-600">Add a prize</summary>
+                <summary className="cursor-pointer text-sm font-semibold text-brand-600">Add a prize</summary>
                 <ActionForm action={saveReward} submitLabel="Add prize" resetOnSuccess className="mt-3 space-y-3">
                   <input type="hidden" name="child_id" value={kid.id} />
                   <fieldset className="flex gap-4 text-sm">
                     <legend className="sr-only">Kind</legend>
-                    <label className="flex items-center gap-1.5"><input type="radio" name="horizon" value="week" defaultChecked className="accent-indigo-600" />Weekly</label>
-                    <label className="flex items-center gap-1.5"><input type="radio" name="horizon" value="big" className="accent-indigo-600" />Big (saves up)</label>
+                    <label className="flex items-center gap-1.5"><input type="radio" name="horizon" value="week" defaultChecked className="accent-brand-600" />Weekly</label>
+                    <label className="flex items-center gap-1.5"><input type="radio" name="horizon" value="big" className="accent-brand-600" />Big (saves up)</label>
                   </fieldset>
                   <Field label="Prize" htmlFor={`pt-${kid.id}`}><input id={`pt-${kid.id}`} name="title" required placeholder="e.g. Pick Friday's movie" className={inputClass} /></Field>
                   <Field label="Points needed" htmlFor={`pg-${kid.id}`} hint={`A perfect week is ${(choicesFor(s)[0]?.points ?? 0) * 5} points${s.kind === "levels" && s.levels[1] ? `; a normal good week about ${s.levels[1].points * 5}` : ""}.`}>
@@ -149,7 +149,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
                 </div>
               </ActionForm>
               <div className="mt-3 flex gap-4 text-sm">
-                <Link href="/points/setup" className="font-semibold text-indigo-600">Describe it again</Link>
+                <Link href="/points/setup" className="font-semibold text-brand-600">Describe it again</Link>
                 <form action={removeTracking}><input type="hidden" name="child_id" value={kid.id} /><ConfirmButton message={`Stop tracking ${kid.first_name}? Logged days are deleted.`} className="font-semibold text-rose-600">Stop tracking</ConfirmButton></form>
               </div>
             </details>

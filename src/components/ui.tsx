@@ -2,13 +2,19 @@
 import type { Child, ItemKind } from "@/lib/types";
 import { Icon, type IconName } from "@/components/Icon";
 
+// Brand child colors (see src/lib/kid-colors.ts). Stored keys stay as they were.
+const kid = (c: string) => ({ chip: `bg-kid-${c}/12 text-kid-${c}`, dot: `bg-kid-${c}`, avatar: `bg-kid-${c} text-white`, ring: `ring-kid-${c}` });
+// Literal class names so Tailwind generates them:
+// bg-kid-berry/12 text-kid-berry bg-kid-berry ring-kid-berry bg-kid-blue/12 text-kid-blue bg-kid-blue ring-kid-blue
+// bg-kid-ochre/12 text-kid-ochre bg-kid-ochre ring-kid-ochre bg-kid-teal/12 text-kid-teal bg-kid-teal ring-kid-teal
+// bg-kid-plum/12 text-kid-plum bg-kid-plum ring-kid-plum bg-kid-forest/12 text-kid-forest bg-kid-forest ring-kid-forest
 const palette: Record<string, { chip: string; dot: string; avatar: string; ring: string }> = {
-  violet: { chip: "bg-violet-100 text-violet-800", dot: "bg-violet-500", avatar: "bg-violet-500 text-white", ring: "ring-violet-500" },
-  teal: { chip: "bg-teal-100 text-teal-800", dot: "bg-teal-500", avatar: "bg-teal-600 text-white", ring: "ring-teal-600" },
-  amber: { chip: "bg-amber-100 text-amber-800", dot: "bg-amber-500", avatar: "bg-amber-500 text-white", ring: "ring-amber-500" },
-  rose: { chip: "bg-rose-100 text-rose-800", dot: "bg-rose-500", avatar: "bg-rose-500 text-white", ring: "ring-rose-500" },
-  sky: { chip: "bg-sky-100 text-sky-800", dot: "bg-sky-500", avatar: "bg-sky-600 text-white", ring: "ring-sky-600" },
-  emerald: { chip: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500", avatar: "bg-emerald-600 text-white", ring: "ring-emerald-600" },
+  violet: kid("berry"),
+  teal: kid("blue"),
+  amber: kid("ochre"),
+  sky: kid("teal"),
+  rose: kid("plum"),
+  emerald: kid("forest"),
 };
 
 export function colorOf(child: Pick<Child, "color">) {
@@ -44,9 +50,9 @@ export function FamilyChip() {
 }
 
 const kindMeta: Record<ItemKind, { label: string; icon: IconName; style: string }> = {
-  task: { label: "To do", icon: "task", style: "bg-rose-50 text-rose-700" },
-  event: { label: "Event", icon: "calendar", style: "bg-sky-50 text-sky-700" },
-  announcement: { label: "Notice", icon: "megaphone", style: "bg-amber-50 text-amber-700" },
+  task: { label: "To do", icon: "task", style: "bg-mist text-forest" },
+  event: { label: "Event", icon: "calendar", style: "bg-mist text-forest" },
+  announcement: { label: "Notice", icon: "megaphone", style: "bg-mist text-forest" },
 };
 
 export function kindLabel(kind: ItemKind) {
@@ -66,7 +72,7 @@ export function KindIcon({ kind, small = false }: { kind: ItemKind; small?: bool
 export function SectionHeader({ title, action, id }: { title: string; action?: React.ReactNode; id?: string }) {
   return (
     <div className="mb-2 flex items-end justify-between gap-3 px-1">
-      <h2 id={id} className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">
+      <h2 id={id} className="text-[20px] font-bold leading-[26px] text-ink">
         {title}
       </h2>
       {action}
@@ -78,8 +84,8 @@ export function PageTitle({ title, subtitle, action }: { title: string; subtitle
   return (
     <div className="flex items-start justify-between gap-3 px-1 pt-1">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="text-[28px] font-extrabold leading-[34px] tracking-tight text-ink">{title}</h1>
+        {subtitle && <p className="mt-1 text-[15px] font-medium text-muted">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -88,19 +94,19 @@ export function PageTitle({ title, subtitle, action }: { title: string; subtitle
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}>
+    <div className={`rounded-[16px] border border-line bg-surface ${className}`}>
       {children}
     </div>
   );
 }
 
-export function EmptyState({ icon = "sparkle", title, body, action }: { icon?: IconName; title: string; body: React.ReactNode; action?: React.ReactNode }) {
+export function EmptyState({ icon = "check", title, body, action }: { icon?: IconName; title: string; body: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-white/60 px-5 py-8 text-center">
-      <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+    <div className="rounded-[16px] border border-line bg-surface px-5 py-8 text-center">
+      <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-mist text-forest">
         <Icon name={icon} className="h-5 w-5" />
       </span>
-      <p className="mt-3 font-medium text-slate-800">{title}</p>
+      <p className="mt-3 font-bold text-ink">{title}</p>
       <div className="mt-1 text-sm text-slate-500">{body}</div>
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -109,14 +115,14 @@ export function EmptyState({ icon = "sparkle", title, body, action }: { icon?: I
 
 export function Notice({ tone = "info", title, children }: { tone?: "info" | "warn" | "error" | "ok"; title?: string; children: React.ReactNode }) {
   const styles = {
-    info: "border-indigo-200 bg-indigo-50 text-indigo-950",
-    warn: "border-amber-300 bg-amber-50 text-amber-950",
+    info: "border-line bg-mist text-forest",
+    warn: "border-[#e3d3b3] bg-[#f7efdf] text-[#5b3f12]",
     error: "border-rose-300 bg-rose-50 text-rose-950",
     ok: "border-emerald-300 bg-emerald-50 text-emerald-950",
   }[tone];
-  const icon: IconName = tone === "ok" ? "check" : tone === "info" ? "sparkle" : "alert";
+  const icon: IconName = tone === "ok" ? "check" : tone === "info" ? "info" : "alert";
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`flex gap-3 rounded-2xl border p-3.5 text-sm ${styles}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`flex gap-3 rounded-[16px] border p-4 text-sm ${styles}`}>
       <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 leading-relaxed">
         {title && <p className="font-semibold">{title}</p>}
@@ -127,16 +133,16 @@ export function Notice({ tone = "info", title, children }: { tone?: "info" | "wa
 }
 
 export const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 disabled:bg-slate-50";
+  "w-full min-h-11 rounded-[12px] border border-line bg-surface px-3 py-2.5 text-[16px] text-ink placeholder:text-slate-400 focus:border-forest focus:outline-none focus:ring-4 focus:ring-mist disabled:bg-slate-50";
 
 export const buttonClass = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[15px] font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-forest px-4 py-2.5 text-[14px] font-bold text-ivory transition-colors hover:bg-brand-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300",
   secondary:
-    "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[15px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-forest bg-surface px-4 py-2.5 text-[14px] font-bold text-forest transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50",
   danger:
-    "inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-[15px] font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-50",
-  ghost: "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-medium text-indigo-600 hover:bg-indigo-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border border-rose-200 bg-surface px-4 py-2.5 text-[14px] font-bold text-danger transition-colors hover:bg-rose-50 disabled:opacity-50",
+  ghost: "inline-flex min-h-11 items-center gap-1 rounded-[12px] px-2 py-1 text-sm font-bold text-forest hover:bg-mist",
 };
 
 export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: React.ReactNode; children: React.ReactNode }) {

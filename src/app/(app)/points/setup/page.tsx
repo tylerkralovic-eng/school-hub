@@ -2,7 +2,7 @@ import { TrackingSetup } from "@/components/behavior/TrackingSetup";
 import { PageTitle } from "@/components/ui";
 import { requireFamily } from "@/lib/server/context";
 
-export const metadata = { title: "Set up points · School Hub" };
+export const metadata = { title: "Set up points · Involved" };
 
 export default async function PointsSetupPage() {
   const ctx = await requireFamily();

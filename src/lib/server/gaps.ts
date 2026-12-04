@@ -7,7 +7,7 @@ import type { FamilyContext } from "@/lib/server/context";
 import { findDuplicateItems } from "@/lib/server/duplicates";
 
 /**
- * "Quick question": the single most useful thing School Hub doesn't know yet,
+ * "Quick question": the single most useful thing Involved doesn't know yet,
  * asked conversationally on Home. Ordered by value; parents can dismiss.
  */
 export interface Gap {

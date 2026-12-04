@@ -14,7 +14,7 @@ function Step({ icon, title, done, children }: { icon: IconName; title: string; 
   return (
     <div className={`rounded-2xl border p-4 ${done ? "border-emerald-200 bg-emerald-50/50" : "border-slate-200 bg-white"}`}>
       <div className="flex items-center gap-3">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${done ? "bg-emerald-500 text-white" : "bg-indigo-50 text-indigo-600"}`}>
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${done ? "bg-emerald-500 text-white" : "bg-brand-50 text-brand-600"}`}>
           <Icon name={done ? "check" : icon} className="h-5 w-5" strokeWidth={done ? 3 : 1.8} />
         </span>
         <h3 className="flex-1 text-[16px] font-semibold">{title}</h3>
@@ -24,7 +24,7 @@ function Step({ icon, title, done, children }: { icon: IconName; title: string; 
   );
 }
 
-/** One-tap ways to make School Hub automatic. Only shows what this server supports. */
+/** One-tap ways to make Involved automatic. Only shows what this server supports. */
 export function ConnectSteps({ initial }: { initial: ConnectStatus }) {
   const [s, setS] = useState(initial);
   const [code, setCode] = useState<string | null>(initial.sms?.pendingCode ?? null);
@@ -44,7 +44,7 @@ export function ConnectSteps({ initial }: { initial: ConnectStatus }) {
   return (
     <div className="space-y-3">
       {s.sms && (
-        <Step icon="phone" title={s.sms.linkedPhone ? "Text School Hub anything" : "Text School Hub"} done={Boolean(s.sms.linkedPhone)}>
+        <Step icon="phone" title={s.sms.linkedPhone ? "Text Involved anything" : "Text Involved"} done={Boolean(s.sms.linkedPhone)}>
           {s.sms.linkedPhone ? (
             <>
               <p>Forward school texts or just say it — “Everley needs a costume Friday.” Voice-to-text works great on the way home.</p>
@@ -57,7 +57,7 @@ export function ConnectSteps({ initial }: { initial: ConnectStatus }) {
             <>
               <p><b>One tap:</b> your Messages app opens with a code ready. Just hit send.</p>
               <a href={smsHref(s.sms.number, code)} className={`${buttonClass.primary} w-full !py-3.5 text-base`}>Open Messages and send</a>
-              <p className="flex items-center gap-2 text-sm text-slate-500"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />Waiting for your text… (or text <b className="font-mono">{code}</b> to {pretty(s.sms.number)})</p>
+              <p className="flex items-center gap-2 text-sm text-slate-500"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />Waiting for your text… (or text <b className="font-mono">{code}</b> to {pretty(s.sms.number)})</p>
             </>
           ) : (
             <>

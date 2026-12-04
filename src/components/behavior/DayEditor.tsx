@@ -26,7 +26,7 @@ export function DayEditor({ childId, childName, days, values, choices, shape, ma
           const c = choices.find((x) => x.key === v);
           return (
             <button key={d} type="button" onClick={() => setSel(sel === d ? null : d)} aria-pressed={sel === d} aria-label={`${label(d)}: ${c ? c.label : "not logged"}`}
-              className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 ${sel === d ? "bg-indigo-100 ring-2 ring-indigo-600" : d === today ? "bg-indigo-50" : "bg-slate-50 hover:bg-slate-100"}`}>
+              className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 ${sel === d ? "bg-brand-100 ring-2 ring-brand-600" : d === today ? "bg-brand-50" : "bg-slate-50 hover:bg-slate-100"}`}>
               <span className="text-[11px] text-slate-500">{Number(d.slice(8))}</span>
               <Mark shape={shape} fill={c?.color} stroke={c?.stroke} count={shape === "dots" ? (v != null ? Number(v) : null) : undefined} max={max} size={20} />
             </button>

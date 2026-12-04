@@ -44,7 +44,7 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="max-w-[92%] rounded-3xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed shadow-sm">
+      <div className="max-w-[92%] rounded-2xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed">
         <Typewriter text={question} />
       </div>
 
@@ -54,7 +54,7 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
             <label htmlFor="desc" className="sr-only">How the schools track behavior</label>
             <textarea id="desc" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={`e.g. “${kidNames[0] ?? "Everley"}'s school gives a star each day: white is normal, yellow means talked to a few times, red is bad, purple is a superb day. Pick-up at 2:30.”`} className={`${inputClass} pb-16 leading-relaxed`} />
             {voice.canListen && (
-              <button type="button" onClick={() => { const before = text ? text.trimEnd() + " " : ""; voice.listen((t) => setText(before + t)); }} aria-label={voice.listening ? "Stop listening" : "Say it"} className={`absolute bottom-3 right-3 flex h-12 w-12 items-center justify-center rounded-full text-white ${voice.listening ? "animate-pulse bg-rose-500" : "bg-indigo-600"}`}>
+              <button type="button" onClick={() => { const before = text ? text.trimEnd() + " " : ""; voice.listen((t) => setText(before + t)); }} aria-label={voice.listening ? "Stop listening" : "Say it"} className={`absolute bottom-3 right-3 flex h-12 w-12 items-center justify-center rounded-full text-white ${voice.listening ? "animate-pulse bg-rose-500" : "bg-brand-600"}`}>
                 <MicIcon />
               </button>
             )}
@@ -66,11 +66,11 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="max-w-[92%] rounded-3xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed shadow-sm">Got it. Here&apos;s how I&apos;ll track {systems.length > 1 ? "them" : "it"} — change anything that&apos;s off.</div>
+          <div className="max-w-[92%] rounded-2xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed">Got it. Here&apos;s how I&apos;ll track {systems.length > 1 ? "them" : "it"} — change anything that&apos;s off.</div>
           {balanced && (
-            <div className="rounded-3xl rounded-tl-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-[15px] leading-relaxed" role="note">
+            <div className="rounded-2xl rounded-tl-lg border border-brand-200 bg-brand-50 px-4 py-3 text-[15px] leading-relaxed" role="note">
               <p><b>I balanced the points</b> so {systems.length > 1 ? "everyone earns them the same way, whatever their school uses" : "they work like-for-like with any future charts"}:</p>
-              <p className="mt-1 text-sm text-indigo-900">Exceptional day {formatPoints(RUBRIC.exceptional)} · normal good day {formatPoints(RUBRIC.good)} · small slip {formatPoints(RUBRIC.slip)} · a few issues {formatPoints(RUBRIC.issues)} · rough day {formatPoints(RUBRIC.rough)}. Change any number below.</p>
+              <p className="mt-1 text-sm text-brand-900">Exceptional day {formatPoints(RUBRIC.exceptional)} · normal good day {formatPoints(RUBRIC.good)} · small slip {formatPoints(RUBRIC.slip)} · a few issues {formatPoints(RUBRIC.issues)} · rough day {formatPoints(RUBRIC.rough)}. Change any number below.</p>
             </div>
           )}
           {systems.map((s, i) => (
@@ -82,11 +82,11 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
                 </label>
               </div>
               {s.kind === "levels" ? (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-line">
                   {s.levels.map((l, j) => (
                     <li key={l.key} className="flex items-center gap-3 py-2">
                       <Mark shape={/star/i.test(s.name) ? "star" : "token"} fill={l.color} stroke={light(l.color) ? "#94a3b8" : l.color} size={26} />
-                      <span className="min-w-0 flex-1 text-[15px]"><b>{l.label}</b>{l.meaning ? <span className="text-slate-500"> · {l.meaning}</span> : null}{s.tiers[l.key] && <span className="block text-xs text-indigo-700">{TIER_LABEL[s.tiers[l.key]]}</span>}</span>
+                      <span className="min-w-0 flex-1 text-[15px]"><b>{l.label}</b>{l.meaning ? <span className="text-slate-500"> · {l.meaning}</span> : null}{s.tiers[l.key] && <span className="block text-xs text-brand-700">{TIER_LABEL[s.tiers[l.key]]}</span>}</span>
                       <label className="flex items-center gap-1 text-sm text-slate-600">
                         <input type="number" min={POINT_MIN} max={POINT_MAX} value={l.points} onChange={(e) => update(i, { levels: s.levels.map((x, k) => (k === j ? { ...x, points: clampPoints(Number(e.target.value)) } : x)) })} className={`w-16 rounded-lg border px-2 py-1 text-right ${l.points < 0 ? "border-rose-300 text-rose-700" : "border-slate-200"}`} aria-label={`Points for ${l.label}`} />pts
                       </label>
@@ -96,11 +96,11 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
               ) : (
                 <div className="space-y-2">
                   <p className="text-[15px]">Counts {s.count_unit ?? "points"} kept, 0–{s.count_max}. <b>{s.count_max} is best.</b></p>
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-line">
                     {Object.entries(countPointsMap(s.count_max ?? 3, s.count_points)).sort((a, b) => Number(b[0]) - Number(a[0])).map(([n, p]) => (
                       <li key={n} className="flex items-center gap-3 py-2">
                         <Mark shape="dots" fill="#0f766e" count={Number(n)} max={s.count_max} size={26} />
-                        <span className="flex-1 text-[15px]"><b>{n}</b> {s.count_unit ?? "kept"}{s.tiers[n] && <span className="block text-xs text-indigo-700">{TIER_LABEL[s.tiers[n]]}</span>}</span>
+                        <span className="flex-1 text-[15px]"><b>{n}</b> {s.count_unit ?? "kept"}{s.tiers[n] && <span className="block text-xs text-brand-700">{TIER_LABEL[s.tiers[n]]}</span>}</span>
                         <label className="flex items-center gap-1 text-sm text-slate-600">
                           <input type="number" min={POINT_MIN} max={POINT_MAX} value={p} onChange={(e) => update(i, { count_points: { ...countPointsMap(s.count_max ?? 3, s.count_points), [n]: clampPoints(Number(e.target.value)) } })} className={`w-16 rounded-lg border px-2 py-1 text-right ${p < 0 ? "border-rose-300 text-rose-700" : "border-slate-200"}`} aria-label={`Points for ${n} ${s.count_unit ?? "kept"}`} />pts
                         </label>

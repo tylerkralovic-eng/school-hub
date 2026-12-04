@@ -4,7 +4,7 @@ import { useOptimistic, useTransition } from "react";
 import { toggleTask } from "@/app/actions/items";
 import { Icon } from "@/components/Icon";
 
-export function TaskToggle({ id, title, done }: { id: string; title: string; done: boolean }) {
+export function TaskToggle({ id, title, done, onDark = false }: { id: string; title: string; done: boolean; onDark?: boolean }) {
   const [optimistic, setOptimistic] = useOptimistic(done);
   const [, start] = useTransition();
   return (
@@ -19,11 +19,15 @@ export function TaskToggle({ id, title, done }: { id: string; title: string; don
           await toggleTask(id, !optimistic);
         })
       }
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-all active:scale-90 ${
-        optimistic ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300 bg-white text-transparent hover:border-emerald-400 hover:text-emerald-300"
-      }`}
+      className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
     >
-      <Icon name="check" className="h-4 w-4" strokeWidth={3} />
+      <span className={`flex h-7 w-7 items-center justify-center rounded-full border-2 ${
+        optimistic
+          ? onDark ? "border-lime bg-lime text-ink" : "border-forest bg-forest text-ivory"
+          : onDark ? "border-sage text-transparent hover:text-sage" : "border-slate-300 bg-surface text-transparent hover:border-forest hover:text-sage"
+      }`}>
+        <Icon name="check" className="h-4 w-4" strokeWidth={3} />
+      </span>
     </button>
   );
 }

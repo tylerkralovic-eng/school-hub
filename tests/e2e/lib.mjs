@@ -55,7 +55,7 @@ export async function onboard(page, { family = "Test Family", me = "Tyler", kids
     await page.getByLabel("Grade", { exact: true }).nth(i).fill(kids[i][1]);
     await page.getByLabel("School", { exact: true }).nth(i).fill(kids[i][2]);
   }
-  await page.getByRole("button", { name: "Create our School Hub" }).click();
+  await page.getByRole("button", { name: "Create our Involved" }).click();
   await page.waitForURL((u) => u.pathname === "/");
 }
 

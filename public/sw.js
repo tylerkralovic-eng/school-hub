@@ -1,4 +1,4 @@
-// Minimal service worker: makes School Hub installable (share target) and
+// Minimal service worker: makes Involved installable (share target) and
 // shows push notifications. No offline caching of family data by design.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -7,7 +7,7 @@ self.addEventListener("fetch", () => {});
 self.addEventListener("push", (e) => {
   let data = {};
   try { data = e.data ? e.data.json() : {}; } catch {}
-  const title = data.title || "School Hub";
+  const title = data.title || "Involved";
   e.waitUntil(self.registration.showNotification(title, {
     body: data.body || "",
     icon: "/icons/icon-192.png",

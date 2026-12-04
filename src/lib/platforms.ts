@@ -1,6 +1,6 @@
 /**
  * Catalog of school platforms families report using. Capabilities are what
- * families told us, NOT verified integrations. School Hub has no direct
+ * families told us, NOT verified integrations. Involved has no direct
  * connection to any of these platforms in V1; information arrives indirectly
  * through the channels the platform notifies on (email → Gmail, SMS → forwarding,
  * push/app-only → screenshots).

@@ -79,7 +79,7 @@ export async function registerUploads(files: z.infer<typeof fileMeta>[], who: st
 /** Step 2: run AI extraction on every pending document of the batch (in parallel). */
 export async function processBatch(batchId: string): Promise<{ ok: boolean; error?: string }> {
   const ctx = await requireFamily();
-  if (!features.ai()) return { ok: false, error: "AI extraction isn't configured yet. Your files are saved — try again once it's set up." };
+  if (!features.ai()) return { ok: false, error: "Reading isn't set up yet. Your files are saved — try again once it's set up." };
   const { data: docs } = await ctx.supabase.from("source_documents").select("id, status").eq("family_id", ctx.family.id).eq("batch_id", batchId);
   const todo = (docs ?? []).filter((d) => d.status === "pending" || d.status === "failed");
   await Promise.all(todo.map((d) => processDocument(ctx.supabase, d.id)));
@@ -105,7 +105,7 @@ export async function submitText(_: ActionState, form: FormData): Promise<Action
     submittedBy: ctx.userId,
   });
   if (!doc.duplicate || doc.status === "failed" || doc.status === "pending") {
-    if (!features.ai()) return { error: "AI extraction isn't configured yet." };
+    if (!features.ai()) return { error: "Reading isn't set up yet." };
     await processDocument(ctx.supabase, doc.id);
   }
   revalidatePath("/", "layout");

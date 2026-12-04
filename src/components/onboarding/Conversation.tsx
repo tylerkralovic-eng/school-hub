@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/BrandLogo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -129,12 +130,12 @@ export function Conversation({ aiReady }: { aiReady: boolean }) {
   const { step, total } = progress(state);
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-[#f4f3ef]/90 px-4 py-3 backdrop-blur">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">SH</span>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={step} aria-label="Setup progress">
-          <div className="h-full rounded-full bg-indigo-600 transition-all duration-500" style={{ width: `${Math.max(6, (step / total) * 100)}%` }} />
+      <header className="sticky top-0 z-10 flex items-center gap-3 bg-ivory/90 px-4 py-3 backdrop-blur">
+        <BrandMark size={32} title="Involved" />
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={step} aria-label="Setup progress">
+          <div className="h-full rounded-full bg-forest transition-all duration-500" style={{ width: `${Math.max(6, (step / total) * 100)}%` }} />
         </div>
-        <button type="button" onClick={voice.toggleSpeak} aria-pressed={voice.speakOn} aria-label={voice.speakOn ? "Stop reading questions aloud" : "Read questions aloud"} className={`flex h-9 w-9 items-center justify-center rounded-full ${voice.speakOn ? "bg-indigo-600 text-white" : "text-slate-500 hover:bg-slate-200"}`}>
+        <button type="button" onClick={voice.toggleSpeak} aria-pressed={voice.speakOn} aria-label={voice.speakOn ? "Stop reading questions aloud" : "Read questions aloud"} className={`flex h-9 w-9 items-center justify-center rounded-full ${voice.speakOn ? "bg-brand-600 text-white" : "text-slate-500 hover:bg-slate-200"}`}>
           <Icon name="megaphone" className="h-[18px] w-[18px]" />
         </button>
       </header>
@@ -142,15 +143,15 @@ export function Conversation({ aiReady }: { aiReady: boolean }) {
       <div className="flex-1 space-y-3 px-4 pb-48 pt-4" aria-live="polite">
         {msgs.map((m, i) =>
           m.role === "bot" ? (
-            <div key={i} className="max-w-[88%] rounded-3xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed text-slate-900 shadow-sm">
+            <div key={i} className="max-w-[88%] rounded-2xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed text-slate-900">
               {i === msgs.length - 1 && phase === "chat" && typing ? <Typewriter text={m.text} onDone={() => setTyping(false)} /> : m.text}
             </div>
           ) : (
-            <div key={i} className="ml-auto max-w-[80%] rounded-3xl rounded-tr-lg bg-indigo-600 px-4 py-2.5 text-[16px] text-white">{m.text === "__none__" ? "Skip" : m.text}</div>
+            <div key={i} className="ml-auto max-w-[80%] rounded-2xl rounded-tr-lg bg-brand-600 px-4 py-2.5 text-[16px] text-white">{m.text === "__none__" ? "Skip" : m.text}</div>
           ),
         )}
         {thinking && (
-          <div className="flex w-16 justify-center gap-1 rounded-3xl bg-white px-4 py-4 shadow-sm" aria-label="Thinking">
+          <div className="flex w-16 justify-center gap-1 rounded-2xl bg-white px-4 py-4" aria-label="Thinking">
             {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />)}
           </div>
         )}
@@ -169,7 +170,7 @@ export function Conversation({ aiReady }: { aiReady: boolean }) {
                   return (
                     <button key={c.value} type="button" disabled={thinking} aria-pressed={q.multi ? on : undefined}
                       onClick={() => (q.multi ? setPicked(on ? picked.filter((x) => x !== c.value) : [...picked, c.value]) : answer(c.value, c.label))}
-                      className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${on ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>
+                      className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-200 bg-white text-slate-700"}`}>
                       {q.multi && on ? "✓ " : ""}{c.label}
                     </button>
                   );
@@ -184,7 +185,7 @@ export function Conversation({ aiReady }: { aiReady: boolean }) {
                   <MicIcon />
                 </button>
               )}
-              <button type="submit" disabled={thinking || (!input.trim() && !picked.length)} aria-label="Send" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white disabled:bg-slate-300">
+              <button type="submit" disabled={thinking || (!input.trim() && !picked.length)} aria-label="Send" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white disabled:bg-slate-300">
                 <Icon name="chevronRight" className="h-5 w-5" strokeWidth={2.5} />
               </button>
             </form>
@@ -225,13 +226,13 @@ function uniqueSchools(s: OnboardingState) {
 
 function ResearchProgress({ state, research }: { state: OnboardingState; research: Record<string, SchoolResearch | "pending"> }) {
   return (
-    <div className="space-y-2 rounded-3xl bg-white p-4 shadow-sm">
-      <p className="flex items-center gap-2 text-[15px] font-semibold"><Icon name="sparkle" className="h-5 w-5 animate-spin text-indigo-600 [animation-duration:3s]" />Looking things up for you…</p>
+    <div className="space-y-2 rounded-2xl bg-white p-4">
+      <p className="flex items-center gap-2 text-[15px] font-semibold"><span className="h-4 w-4 animate-spin rounded-full border-2 border-mist border-t-forest" aria-hidden="true" />Looking things up for you…</p>
       {uniqueSchools(state).map((s) => {
         const r = research[s.key];
         return (
           <div key={s.key} className="flex items-start gap-2 text-sm">
-            {r === "pending" || !r ? <span className="mt-0.5 h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" /> : r.found ? <Icon name="check" className="h-4 w-4 text-emerald-600" strokeWidth={3} /> : <Icon name="alert" className="h-4 w-4 text-amber-600" />}
+            {r === "pending" || !r ? <span className="mt-0.5 h-4 w-4 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" /> : r.found ? <Icon name="check" className="h-4 w-4 text-emerald-600" strokeWidth={3} /> : <Icon name="alert" className="h-4 w-4 text-amber-600" />}
             <span>
               {r === "pending" || !r ? `Searching for ${s.school}'s official website and calendar…` : r.found ? `Found ${r.official_name ?? s.school}${r.events.length ? ` · ${r.events.length} calendar dates` : ""}` : `${s.school}: ${r.note ?? "not found"}`}
             </span>
@@ -303,36 +304,36 @@ function Summary({ state, research, phase, result, onApply, onEdit, onFinish, er
           {result?.toReview ? ` ${result.toReview} more need a quick look.` : ""}
         </p>
         {result?.inviteLink && (
-          <div className="mt-6 w-full rounded-2xl bg-white p-4 text-left shadow-sm">
+          <div className="mt-6 w-full rounded-2xl bg-white p-4 text-left">
             <p className="text-sm font-semibold">Send {state.invite?.name ?? "them"} this link to join:</p>
             <div className="mt-2 flex gap-2">
               <input readOnly value={result.inviteLink} aria-label="Invitation link" className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs" onFocus={(e) => e.currentTarget.select()} />
               <button type="button" className={buttonClass.ghost} onClick={async () => {
                 const link = result.inviteLink!;
-                if (navigator.share) { try { await navigator.share({ title: "Join our School Hub", url: link }); return; } catch {} }
+                if (navigator.share) { try { await navigator.share({ title: "Join our Involved", url: link }); return; } catch {} }
                 navigator.clipboard?.writeText(link); setCopied(true);
               }}>{copied ? "Copied" : "Share"}</button>
             </div>
           </div>
         )}
         <LiveConnect />
-        <button type="button" onClick={onFinish} className={`${buttonClass.primary} mt-8 w-full !py-3.5 text-base`}>Open School Hub</button>
+        <button type="button" onClick={onFinish} className={`${buttonClass.primary} mt-8 w-full !py-3.5 text-base`}>Open Involved</button>
       </div>
     );
 
   return (
     <div className="mx-auto max-w-xl px-4 pb-32 pt-8">
-      <p className="text-sm font-semibold text-indigo-600">Ready when you are</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Here&apos;s your School Hub</h1>
+      <p className="text-sm font-semibold text-brand-600">Ready when you are</p>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Here&apos;s your Involved</h1>
       <p className="mt-1 text-[15px] text-slate-600">Check it over — tap anything to turn it off. Nothing is set up until you approve.</p>
 
       <div className="mt-5 space-y-3">
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="rounded-2xl bg-white p-4">
           <label className="text-xs font-semibold uppercase tracking-wider text-slate-500" htmlFor="famname">Family name</label>
           <input id="famname" value={familyName} onChange={(e) => setFamilyName(e.target.value)} className={`${inputClass} mt-1.5`} />
         </section>
 
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="rounded-2xl bg-white p-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kids & schools</h2>
           <ul className="mt-2 space-y-3">
             {state.kids.map((k) => {
@@ -343,7 +344,7 @@ function Summary({ state, research, phase, result, onApply, onEdit, onFinish, er
                   <span className="font-semibold">{k.first_name}</span>{k.grade ? ` · ${k.grade}` : ""}
                   {s ? (
                     <div className="mt-0.5 text-sm text-slate-600">
-                      {rr?.found ? <>✓ {rr.official_name}{rr.town ? `, ${rr.town}` : ""}{rr.website && <> · <a href={rr.website} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline">website</a></>}</> : <>{s.school}{rr?.note ? <span className="text-amber-700"> · {rr.note}</span> : ""}</>}
+                      {rr?.found ? <>✓ {rr.official_name}{rr.town ? `, ${rr.town}` : ""}{rr.website && <> · <a href={rr.website} target="_blank" rel="noopener noreferrer" className="text-brand-600 underline">website</a></>}</> : <>{s.school}{rr?.note ? <span className="text-amber-700"> · {rr.note}</span> : ""}</>}
                     </div>
                   ) : <div className="text-sm text-slate-500">No school yet</div>}
                 </li>
@@ -353,17 +354,17 @@ function Summary({ state, research, phase, result, onApply, onEdit, onFinish, er
         </section>
 
         {schools.some((s) => (r(s.key)?.events.length ?? 0) > 0) && (
-          <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <section className="rounded-2xl bg-white p-4">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Calendar dates found</h2>
             {schools.filter((s) => (r(s.key)?.events.length ?? 0) > 0).map((s) => {
               const rr = r(s.key)!;
               return (
                 <label key={s.key} className="mt-2 flex items-start gap-3">
-                  <input type="checkbox" checked={useEvents[s.key]} onChange={(e) => setUseEvents({ ...useEvents, [s.key]: e.target.checked })} className="mt-1 h-5 w-5 accent-indigo-600" />
+                  <input type="checkbox" checked={useEvents[s.key]} onChange={(e) => setUseEvents({ ...useEvents, [s.key]: e.target.checked })} className="mt-1 h-5 w-5 accent-brand-600" />
                   <span className="text-[15px]">
                     <b>{rr.events.length} dates</b> from {rr.official_name}&apos;s official calendar
                     <span className="mt-1 block text-sm text-slate-500">{rr.events.slice(0, 4).map((e) => `${e.title} (${new Date(e.date + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })})`).join(" · ")}{rr.events.length > 4 ? " …" : ""}</span>
-                    {rr.calendar_url && <a href={rr.calendar_url} target="_blank" rel="noopener noreferrer" className="text-sm text-indigo-600 underline">Source</a>}
+                    {rr.calendar_url && <a href={rr.calendar_url} target="_blank" rel="noopener noreferrer" className="text-sm text-brand-600 underline">Source</a>}
                   </span>
                 </label>
               );
@@ -371,7 +372,7 @@ function Summary({ state, research, phase, result, onApply, onEdit, onFinish, er
           </section>
         )}
 
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
+        <section className="rounded-2xl bg-white p-4">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">How updates will reach you</h2>
           <ul className="mt-2 space-y-1.5 text-[15px]">
             {[...state.platforms, ...schoolPlatforms.map((k) => ({ key: k, child_names: [], channels: [] as string[] }))].map((p) => {
@@ -384,22 +385,22 @@ function Summary({ state, research, phase, result, onApply, onEdit, onFinish, er
                 </li>
               );
             })}
-            {state.channelsMentioned.includes("sms") && <li className="flex justify-between"><span>School texts</span><span className="text-sm text-amber-700">forward to School Hub</span></li>}
+            {state.channelsMentioned.includes("sms") && <li className="flex justify-between"><span>School texts</span><span className="text-sm text-amber-700">forward to Involved</span></li>}
             {!state.platforms.length && !schoolPlatforms.length && <li className="text-sm text-slate-500">Photos, PDFs and pasted messages — you can connect Gmail next.</li>}
           </ul>
           {state.platforms.some((p) => p.channels.includes("email")) && <p className="mt-2 text-xs text-slate-500">Next step after setup: connect Gmail so school emails are read automatically.</p>}
           {domains.length > 0 && (
             <label className="mt-3 flex items-start gap-3 border-t border-slate-100 pt-3">
-              <input type="checkbox" checked={useDomains} onChange={(e) => setUseDomains(e.target.checked)} className="mt-1 h-5 w-5 accent-indigo-600" />
+              <input type="checkbox" checked={useDomains} onChange={(e) => setUseDomains(e.target.checked)} className="mt-1 h-5 w-5 accent-brand-600" />
               <span className="text-[15px]">Watch for school emails from <b>{domains.map((d) => "@" + d).join(", ")}</b> once Gmail is connected</span>
             </label>
           )}
         </section>
 
         {state.invite && (
-          <section className="rounded-2xl bg-white p-4 shadow-sm">
+          <section className="rounded-2xl bg-white p-4">
             <label className="flex items-start gap-3">
-              <input type="checkbox" checked={useInvite} onChange={(e) => setUseInvite(e.target.checked)} className="mt-1 h-5 w-5 accent-indigo-600" />
+              <input type="checkbox" checked={useInvite} onChange={(e) => setUseInvite(e.target.checked)} className="mt-1 h-5 w-5 accent-brand-600" />
               <span className="text-[15px]">Invite <b>{state.invite.name ?? state.invite.email}</b> ({state.invite.email}) to see everything</span>
             </label>
           </section>

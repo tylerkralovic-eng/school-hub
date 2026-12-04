@@ -31,7 +31,7 @@ export const env = {
   twilioAccountSid: () => opt("TWILIO_ACCOUNT_SID"),
   twilioPhoneNumber: () => opt("TWILIO_PHONE_NUMBER"),
   smtpUrl: () => opt("SMTP_URL"),
-  emailFrom: () => opt("EMAIL_FROM") ?? "School Hub <no-reply@localhost>",
+  emailFrom: () => opt("EMAIL_FROM") ?? "Involved <no-reply@localhost>",
   /**
    * Test mode swaps the AI model for a deterministic stub so automated tests
    * can run without an API key. It is refused on Vercel production.

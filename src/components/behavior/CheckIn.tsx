@@ -33,7 +33,7 @@ export function CheckIn({ childId, prompt, choices, shape, max, day, current, co
           const on = picked === c.key;
           return (
             <button key={c.key} type="button" disabled={pending} aria-pressed={on} onClick={() => pick(c.key)} title={c.meaning || undefined}
-              className={`flex flex-col items-center justify-center gap-1 rounded-2xl border bg-white transition-all active:scale-95 ${compact ? "py-2" : "py-3"} ${on ? "border-indigo-600 ring-2 ring-indigo-600" : "border-slate-200"}`}>
+              className={`flex flex-col items-center justify-center gap-1 rounded-2xl border bg-white transition-all active:scale-95 ${compact ? "py-2" : "py-3"} ${on ? "border-brand-600 ring-2 ring-brand-600" : "border-slate-200"}`}>
               <Mark shape={shape} fill={c.color} stroke={c.stroke} count={shape === "dots" ? Number(c.key) : undefined} max={max} size={compact ? 24 : 30} />
               <span className="text-xs font-semibold text-slate-700">{c.label}</span>
               {!compact && <span className={`text-[11px] font-medium ${c.points < 0 ? "text-rose-600" : "text-slate-500"}`}>{formatPoints(c.points)}</span>}
