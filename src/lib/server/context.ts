@@ -20,6 +20,8 @@ export interface FamilyContext {
   members: FamilyMember[];
   children: Child[];
   schools: School[];
+  /** Gmail addresses this user connected (to offer "Open in Gmail" only for their own mail). */
+  myEmails: string[];
 }
 
 /**
@@ -38,10 +40,11 @@ export const requireFamily = cache(async (): Promise<FamilyContext> => {
   if (!membership || !membership.families) redirect("/onboarding");
 
   const familyId = membership.family_id;
-  const [members, children, schools] = await Promise.all([
+  const [members, children, schools, mine] = await Promise.all([
     supabase.from("family_members").select("*").eq("family_id", familyId).order("created_at"),
     supabase.from("children").select("*").eq("family_id", familyId).order("created_at"),
     supabase.from("schools").select("*").eq("family_id", familyId).order("created_at"),
+    supabase.from("gmail_connections").select("google_email").eq("family_id", familyId).eq("user_id", user.id),
   ]);
 
   const { families, ...me } = membership;
@@ -54,6 +57,7 @@ export const requireFamily = cache(async (): Promise<FamilyContext> => {
     members: members.data ?? [],
     children: children.data ?? [],
     schools: schools.data ?? [],
+    myEmails: (mine.data ?? []).map((m) => m.google_email.toLowerCase()),
   };
 });
 

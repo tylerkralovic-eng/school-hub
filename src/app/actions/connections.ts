@@ -225,3 +225,17 @@ export async function rereadImages(): Promise<{ reply: string }> {
   const more = r.remaining ? ` ${r.remaining} more to go — I'll ask again in a moment.` : "";
   return { reply: (r.withImages ? `Checked ${r.checked} emails — ${r.withImages} had pictures or flyers, with ${r.newItems} new things to look at in Review.` : `Checked ${r.checked} emails — no pictures or flyers with extra details.`) + more };
 }
+
+/** Opening the app pulls in new school email (at most every 10 minutes per mailbox). */
+export async function syncOnOpen(): Promise<{ created: number }> {
+  const ctx = await requireFamily();
+  const db = createAdminClient();
+  const { data: conns } = await db.from("gmail_connections").select("*").eq("family_id", ctx.family.id).eq("status", "connected");
+  let created = 0;
+  for (const c of conns ?? []) {
+    if (c.last_sync_at && Date.now() - new Date(c.last_sync_at).getTime() < 600_000) continue;
+    created += (await syncConnection(db, c)).created;
+  }
+  if (created) revalidatePath("/", "layout");
+  return { created };
+}

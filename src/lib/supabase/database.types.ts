@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_events": {
+            "app_secrets": {
+                  Row: {
+                    "created_at": string,"key": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key": string,"value": string
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"audit_events": {
                   Row: {
                     "action": string,"created_at": string,"family_id": string | null,"id": number,"metadata": NonNullable<Json>,"target": string | null,"user_id": string | null
                   }
@@ -65,6 +79,46 @@ isOneToOne: false
       foreignKeyName: "behavior_entries_family_id_fkey"
       columns: ["family_id"]
 isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"checkin_sent": {
+                  Row: {
+                    "day": string,"family_id": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"family_id": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "day"?: string,"family_id"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkin_sent_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"checkin_settings": {
+                  Row: {
+                    "enabled": boolean,"family_id": string,"time": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "enabled"?: boolean,"family_id": string,"time"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "enabled"?: boolean,"family_id"?: string,"time"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "checkin_settings_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: true
       referencedRelation: "families"
       referencedColumns: ["id"]
     }
@@ -429,6 +483,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"endpoint": string,"family_id": string,"id": string,"p256dh": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"endpoint": string,"family_id": string,"id"?: string,"p256dh": string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"family_id"?: string,"id"?: string,"p256dh"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "push_subscriptions_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"rewards": {
                   Row: {
                     "child_id": string,"claimed_at": string | null,"created_at": string,"family_id": string,"horizon": string,"id": string,"points_goal": number,"starts_on": string,"title": string
@@ -509,14 +583,14 @@ isOneToOne: false
                   ]
                 },"source_documents": {
                   Row: {
-                    "ai_summary": string | null,"batch_id": string,"channel": Database["public"]['Enums']["channel"],"child_hint_id": string | null,"content_hash": string,"created_at": string,"error": string | null,"family_id": string,"id": string,"is_school_related": boolean | null,"mime_type": string | null,"origin_account": string | null,"origin_ref": string | null,"platform_key": string | null,"processed_at": string | null,"received_at": string,"school_hint_id": string | null,"sender": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string | null,"submitted_by": string | null,"text_content": string | null,"title": string | null
+                    "ai_summary": string | null,"batch_id": string,"channel": Database["public"]['Enums']["channel"],"child_hint_id": string | null,"content_hash": string,"created_at": string,"error": string | null,"family_id": string,"id": string,"image_paths": (string)[],"is_school_related": boolean | null,"mime_type": string | null,"origin_account": string | null,"origin_ref": string | null,"platform_key": string | null,"processed_at": string | null,"received_at": string,"school_hint_id": string | null,"sender": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string | null,"submitted_by": string | null,"text_content": string | null,"title": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_summary"?: string | null,"batch_id"?: string,"channel": Database["public"]['Enums']["channel"],"child_hint_id"?: string | null,"content_hash": string,"created_at"?: string,"error"?: string | null,"family_id": string,"id"?: string,"is_school_related"?: boolean | null,"mime_type"?: string | null,"origin_account"?: string | null,"origin_ref"?: string | null,"platform_key"?: string | null,"processed_at"?: string | null,"received_at"?: string,"school_hint_id"?: string | null,"sender"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string | null,"submitted_by"?: string | null,"text_content"?: string | null,"title"?: string | null
+                    "ai_summary"?: string | null,"batch_id"?: string,"channel": Database["public"]['Enums']["channel"],"child_hint_id"?: string | null,"content_hash": string,"created_at"?: string,"error"?: string | null,"family_id": string,"id"?: string,"image_paths"?: (string)[],"is_school_related"?: boolean | null,"mime_type"?: string | null,"origin_account"?: string | null,"origin_ref"?: string | null,"platform_key"?: string | null,"processed_at"?: string | null,"received_at"?: string,"school_hint_id"?: string | null,"sender"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string | null,"submitted_by"?: string | null,"text_content"?: string | null,"title"?: string | null
                   }
                   Update: {
-                    "ai_summary"?: string | null,"batch_id"?: string,"channel"?: Database["public"]['Enums']["channel"],"child_hint_id"?: string | null,"content_hash"?: string,"created_at"?: string,"error"?: string | null,"family_id"?: string,"id"?: string,"is_school_related"?: boolean | null,"mime_type"?: string | null,"origin_account"?: string | null,"origin_ref"?: string | null,"platform_key"?: string | null,"processed_at"?: string | null,"received_at"?: string,"school_hint_id"?: string | null,"sender"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string | null,"submitted_by"?: string | null,"text_content"?: string | null,"title"?: string | null
+                    "ai_summary"?: string | null,"batch_id"?: string,"channel"?: Database["public"]['Enums']["channel"],"child_hint_id"?: string | null,"content_hash"?: string,"created_at"?: string,"error"?: string | null,"family_id"?: string,"id"?: string,"image_paths"?: (string)[],"is_school_related"?: boolean | null,"mime_type"?: string | null,"origin_account"?: string | null,"origin_ref"?: string | null,"platform_key"?: string | null,"processed_at"?: string | null,"received_at"?: string,"school_hint_id"?: string | null,"sender"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string | null,"submitted_by"?: string | null,"text_content"?: string | null,"title"?: string | null
                   }
                   Relationships: [
                     {

@@ -24,6 +24,8 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
   const { data: docs } = await ctx.supabase.from("source_documents").select("*").eq("family_id", ctx.family.id).eq("batch_id", batchId).order("created_at");
   if (!docs?.length) notFound();
   const candidates = await loadReview(ctx, docs.map((d) => d.id));
+  const { data: links } = await ctx.supabase.from("item_sources").select("item:items(id, title, kind, starts_at, due_at, all_day)").in("document_id", docs.map((d) => d.id));
+  const added = [...new Map((links ?? []).flatMap((l) => (l.item ? [[l.item.id, l.item] as const] : []))).values()].sort((a, b) => (a.starts_at ?? a.due_at ?? "z").localeCompare(b.starts_at ?? b.due_at ?? "z"));
 
   const busy = docs.some((d) => d.status === "processing" || d.status === "pending");
   const whoOptions = [
@@ -36,7 +38,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-5 pb-4">
       {busy && <AutoRefresh seconds={3} />}
-      <PageTitle title={saved ? "Saved" : "Review"} subtitle={saved ? undefined : "Check what School Hub found. Nothing is added until you save."} />
+      <PageTitle title={busy ? "Reading…" : added.length ? `Added ${added.length} ${added.length === 1 ? "thing" : "things"}` : saved ? "Saved" : "Done"} />
 
       {saved && (
         <Notice tone="ok" title={`${sp.saved} added${Number(sp.merged) ? `, ${sp.merged} linked to existing items` : ""}`}>
@@ -87,10 +89,26 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
         ))}
       </div>
 
+      {added.length > 0 && (
+        <Card className="divide-y divide-slate-100">
+          {added.map((it) => {
+            const when = it.starts_at ?? it.due_at;
+            return (
+              <Link key={it.id} href={`/items/${it.id}`} className="flex items-center gap-3 px-4 py-3">
+                <Icon name="check" className="h-5 w-5 shrink-0 text-emerald-600" />
+                <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{it.kind === "task" ? `Due: ${it.title}` : it.title}</span>
+                {when && <span className="shrink-0 text-sm text-slate-500">{fmt(when, tz, { month: "short", day: "numeric" })}</span>}
+              </Link>
+            );
+          })}
+        </Card>
+      )}
+      {candidates.length > 0 && <h2 className="px-1 pt-2 text-[17px] font-semibold">These need a look</h2>}
+
       {candidates.length > 0 ? (
         <ReviewForm batchId={batchId} candidates={candidates} whoOptions={whoOptions} />
       ) : (
-        !busy && !saved && docs.every((d) => d.status !== "failed") && (
+        !busy && !saved && !added.length && docs.every((d) => d.status !== "failed") && (
           <Notice tone="info" title="Nothing to review">
             No dates or to-dos were found{docs.some((d) => d.status === "done") ? " (or they've already been reviewed)" : ""}.{" "}
             <Link href="/add" className="font-semibold underline">Add something else</Link>

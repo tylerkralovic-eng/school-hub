@@ -152,3 +152,22 @@ export async function deleteReward(form: FormData) {
   await ctx.supabase.from("rewards").delete().eq("id", String(form.get("id"))).eq("family_id", ctx.family.id);
   revalidatePath("/", "layout");
 }
+
+/** One tap for every kid: log several children's day at once. */
+export async function logDays(picks: { childId: string; value: string }[], day?: string): Promise<{ error?: string }> {
+  for (const p of picks.slice(0, 10)) {
+    const r = await logDay(p.childId, p.value, day);
+    if (r.error) return r;
+  }
+  return {};
+}
+
+/** Pick-up reminder time (default 3:00 PM). */
+export async function saveCheckinTime(form: FormData) {
+  const ctx = await requireFamily();
+  const time = String(form.get("time") ?? "").slice(0, 5);
+  const enabled = form.get("enabled") !== "off";
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return;
+  await ctx.supabase.from("checkin_settings").upsert({ family_id: ctx.family.id, time, enabled, updated_at: new Date().toISOString() });
+  revalidatePath("/", "layout");
+}

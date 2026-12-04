@@ -109,8 +109,9 @@ describe("gmail sync (fake mailbox, real database)", () => {
     expect(docs).toHaveLength(1);
     expect(docs![0].platform_key).toBe("remind");
     expect(docs![0].child_hint_id).toBe(kid);
-    expect(docs![0].status).toBe("needs_review");
-    const { count } = await db.from("extraction_candidates").select("id", { count: "exact", head: true }).eq("document_id", docs![0].id);
+    // Added automatically — no approval step.
+    expect(docs![0].status).toBe("done");
+    const { count } = await db.from("item_sources").select("item_id", { count: "exact", head: true }).eq("document_id", docs![0].id);
     expect(count).toBeGreaterThan(0);
 
     const r2 = await syncConnection(db, { ...conn, last_success_at: new Date().toISOString() }, fake);

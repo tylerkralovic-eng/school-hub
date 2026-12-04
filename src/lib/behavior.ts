@@ -55,6 +55,13 @@ export function countTier(n: number, max: number): Tier {
   return n === max - 1 ? "slip" : "issues";
 }
 
+/** The choice that means "a normal good day" — preselected for one-tap check-ins. */
+export function goodDayKey(s: Pick<TrackingSystem, "kind" | "levels" | "count_max">): string {
+  if (s.kind === "count") return String(s.count_max ?? 3);
+  const tiers = heuristicLevelTiers(s.levels);
+  return s.levels[Math.max(0, tiers.indexOf("good"))]?.key ?? s.levels[0]?.key ?? "";
+}
+
 /** "+3", "−2", "0" */
 export function formatPoints(n: number): string {
   return n > 0 ? `+${n}` : n < 0 ? `\u2212${Math.abs(n)}` : "0";

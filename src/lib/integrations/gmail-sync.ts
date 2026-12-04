@@ -61,6 +61,7 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
       if (doc.duplicate) continue;
       await db.from("source_documents").update({ origin_account: conn.google_email }).eq("id", doc.id);
       const extraFiles = emailFiles(msg.attachments);
+      await storeEmailImages(db, familyId, doc.id, extraFiles);
       if (features.ai()) await processDocument(db, doc.id, { extraFiles });
       created++;
     }
@@ -81,6 +82,20 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
 }
 
 /** Attachments + inline + web images as extraction inputs (type-checked, total size capped). */
+/** Keep the email's images with it so every parent can see them in School Hub. */
+export async function storeEmailImages(db: Db, familyId: string, documentId: string, files: { mime: string; base64: string }[]) {
+  const paths: string[] = [];
+  for (const [i, f] of files.slice(0, 6).entries()) {
+    if (!f.mime.startsWith("image/") && f.mime !== "application/pdf") continue;
+    const ext = f.mime === "application/pdf" ? "pdf" : f.mime.split("/")[1];
+    const path = `${familyId}/${documentId}/email-${i}.${ext}`;
+    const up = await db.storage.from("documents").upload(path, Buffer.from(f.base64, "base64"), { contentType: f.mime, upsert: true });
+    if (!up.error) paths.push(path);
+  }
+  if (paths.length) await db.from("source_documents").update({ image_paths: paths }).eq("id", documentId);
+  return paths;
+}
+
 export function emailFiles(attachments: { mime: string; data: Buffer }[]) {
   let total = 0;
   return attachments.flatMap((a) => {
@@ -127,6 +142,7 @@ export async function rereadEmailImages(db: Db, familyId: string, limit = 60): P
         const files = emailFiles(msg.attachments);
         if (files.length && features.ai()) {
           withImages++;
+          await storeEmailImages(db, familyId, d.id, files);
           await processDocument(db, d.id, { extraFiles: files });
           // Items already saved from this same email are the same things: drop them silently.
           const { data: dupes } = await db.from("extraction_candidates").select("id, duplicate_of").eq("document_id", d.id).eq("status", "pending").not("duplicate_of", "is", null);

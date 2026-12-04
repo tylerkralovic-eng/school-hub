@@ -8,7 +8,7 @@ import { inboxLink, receivedAt, type ItemSourceView, type ItemView } from "@/lib
 import { dueLabel, fmt, fmtTime, receivedLabel, relativeDay } from "@/lib/time";
 import { CATEGORY_LABELS, CHANNEL_LABELS } from "@/lib/types";
 
-export type CardCtx = Pick<FamilyContext, "family" | "children" | "schools" | "members">;
+export type CardCtx = Pick<FamilyContext, "family" | "children" | "schools" | "members"> & { myEmails?: string[] };
 
 export function sourceName(s: ItemSourceView): string {
   const d = s.document;
@@ -134,9 +134,9 @@ export function ItemCard({ item, ctx, compact = false, back }: { item: ItemView;
                   <figcaption className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
                     <span className="font-medium">{sourceName(s)}</span>
                     {s.document && <span>· Received {fmt(s.document.received_at, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>}
-                    {s.document && inboxLink(s.document) ? (
+                    {s.document && inboxLink(s.document, ctx.myEmails) ? (
                       <>
-                        <a href={inboxLink(s.document)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600">Open in Gmail</a>
+                        <a href={inboxLink(s.document, ctx.myEmails)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-indigo-600">Open in Gmail</a>
                         <Link href={`/documents/${s.document.id}`} className="text-slate-500 underline">copy in School Hub</Link>
                       </>
                     ) : (

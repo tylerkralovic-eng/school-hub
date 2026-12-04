@@ -58,3 +58,18 @@ export async function onboard(page, { family = "Test Family", me = "Tyler", kids
   await page.getByRole("button", { name: "Create our School Hub" }).click();
   await page.waitForURL((u) => u.pathname === "/");
 }
+
+/** Dates relative to "now" in a family's time zone, so suites don't depend on the calendar. */
+export function familyToday(tz = "America/New_York") {
+  return new Date().toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD
+}
+/** Wed/Thu/Fri of the 2nd week of last month — always in the past, all in one month. */
+export function lastMonthDays(tz = "America/New_York") {
+  const [y, m] = familyToday(tz).split("-").map(Number);
+  const first = new Date(Date.UTC(m === 1 ? y - 1 : y, m === 1 ? 11 : m - 2, 8));
+  const wed = new Date(first.getTime() + ((3 - first.getUTCDay() + 7) % 7) * 86400000);
+  const label = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+  const add = (n) => new Date(wed.getTime() + n * 86400000);
+  return { month: `${first.getUTCFullYear()}-${String(first.getUTCMonth() + 1).padStart(2, "0")}`, wed: label(wed), thu: label(add(1)), fri: label(add(2)) };
+}
+export const isSchoolDay = (tz = "America/New_York") => { const d = new Date(`${familyToday(tz)}T12:00:00Z`).getUTCDay(); return d > 0 && d < 6; };

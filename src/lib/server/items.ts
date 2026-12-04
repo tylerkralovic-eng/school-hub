@@ -42,7 +42,9 @@ export function itemDate(item: Item): string | null {
 }
 
 /** Deep link to the original email in the right Gmail account (null if not an email we can link). */
-export function inboxLink(doc: { channel: string; origin_ref: string | null; origin_account: string | null } | null): string | null {
+/** Link to the email in Gmail — only for the parent whose inbox it's in (others can't open it). */
+export function inboxLink(doc: { channel: string; origin_ref: string | null; origin_account: string | null } | null, myEmails: string[] = []): string | null {
   if (!doc || doc.channel !== "gmail" || !doc.origin_ref?.startsWith("gmail:") || !doc.origin_account?.includes("@")) return null;
+  if (!myEmails.includes(doc.origin_account.toLowerCase())) return null;
   return `https://mail.google.com/mail/u/${encodeURIComponent(doc.origin_account)}/#all/${encodeURIComponent(doc.origin_ref.slice(6))}`;
 }

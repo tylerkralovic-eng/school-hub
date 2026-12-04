@@ -6,45 +6,40 @@ const SHOTS = process.env.SHOTS ?? "/tmp";
 const { browser, newPhone } = await launch();
 const p = await newPhone();
 
-console.log("M2: upload → extract → review → calendar");
+console.log("M2: upload → extract → auto-add → calendar");
 
 await step("set up a family", async () => {
   await signUp(p, `m2-${uid()}@e2e.local`);
   await onboard(p);
 });
 
-await step("upload a calendar photo and see extracted candidates", async () => {
+await step("upload a calendar photo → everything clear is added, no approving", async () => {
   await p.goto(BASE + "/add");
   await p.getByRole("button", { name: "Everley" }).click();
   await p.getByTestId("file-input").setInputFiles(path.join(fixtures, "calendar-december.jpg"));
   await p.getByRole("button", { name: /Read 1 file/ }).click();
   await p.waitForURL("**/review/**", { timeout: 120_000 });
-  await p.getByTestId("candidate").first().waitFor();
-  const n = await p.getByTestId("candidate").count();
-  assert(n >= 3, `expected several candidates, got ${n}`);
-  await p.screenshot({ path: SHOTS + "/m2-review.png", fullPage: true });
+  await p.getByRole("heading", { name: "Added 4 things" }).waitFor({ timeout: 60_000 });
+  assert(await p.getByText("[Test] Picture day").isVisible(), "picture day not listed as added");
+  await p.screenshot({ path: SHOTS + "/m2-added.png", fullPage: true });
 });
 
-await step("uncertain items are flagged with a reason", async () => {
+await step("the one unclear item is an exception behind the bell", async () => {
+  await p.getByRole("heading", { name: "These need a look" }).waitFor();
   assert(await p.getByText("Date is not readable").first().isVisible(), "missing uncertainty reason");
+  await p.goto(BASE + "/");
+  await p.getByRole("link", { name: "1 thing needs a look" }).click();
+  await p.getByRole("heading", { name: "[Test] Spirit week" }).waitFor();
+  await p.screenshot({ path: SHOTS + "/m2-exceptions.png", fullPage: true });
+  await p.getByRole("button", { name: "Skip" }).click();
+  await p.getByText("All clear").waitFor();
 });
 
-await step("parent corrects a title, skips an item, and approves", async () => {
-  const first = p.getByTestId("candidate").first();
-  await first.getByRole("button", { name: "Edit" }).click();
-  await first.getByLabel("Title").fill("Picture day (retakes too)");
-  // Skip the undated one
-  await p.getByRole("checkbox", { name: /Include "\[Test\] Spirit week"/ }).uncheck();
-  await p.getByRole("button", { name: /^Add \d+ items?$/ }).click();
-  await p.getByText(/\d+ added/).waitFor();
-});
-
-await step("approved events appear on the calendar with source", async () => {
+await step("added events are on the calendar with their source", async () => {
   await p.goto(BASE + "/calendar");
-  await p.getByText("Picture day (retakes too)").first().waitFor();
+  await p.getByText("[Test] Picture day").first().waitFor();
   assert(!(await p.getByText("[Test] Spirit week").count()), "skipped item was saved");
-  await p.screenshot({ path: SHOTS + "/m2-calendar.png", fullPage: true });
-  await p.getByText("Picture day (retakes too)").first().click();
+  await p.getByText("[Test] Picture day").first().click();
   await p.waitForURL("**/items/**");
   await p.getByText("Source", { exact: true }).click();
   await p.getByRole("link", { name: "View original" }).first().waitFor();
@@ -72,7 +67,7 @@ await step("a PDF can be uploaded", async () => {
   await p.getByTestId("file-input").setInputFiles(path.join(fixtures, "newsletter.pdf"));
   await p.getByRole("button", { name: /Read 1 file/ }).click();
   await p.waitForURL("**/review/**", { timeout: 120_000 });
-  await p.getByTestId("candidate").first().waitFor();
+  await p.getByRole("heading", { name: /^Added \d+ things?$/ }).waitFor({ timeout: 60_000 });
 });
 
 await step("pasted text goes through the same pipeline, with duplicate detection", async () => {
@@ -84,7 +79,7 @@ await step("pasted text goes through the same pipeline, with duplicate detection
   await p.getByLabel("Message text").fill(`Hi families! Everley's class: please return field trip form by ${mon} ${day}. Thanks, Ms. Lopez`);
   await p.getByRole("button", { name: "Find dates & to-dos" }).click();
   await p.waitForURL("**/review/**", { timeout: 60_000 });
-  await p.getByTestId("candidate").first().waitFor();
+  await p.getByRole("heading", { name: "Added 1 thing" }).waitFor({ timeout: 60_000 });
   await p.screenshot({ path: SHOTS + "/m2-review-text.png", fullPage: true });
 });
 

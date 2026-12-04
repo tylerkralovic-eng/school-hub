@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
+import { saveCheckinTime } from "@/app/actions/behavior";
+import { EnablePush } from "@/components/EnablePush";
 import { createInvite, deleteChild, deleteSchool, removeMember, revokeInvite, saveChild, saveSchool, updateFamily, updateProfile } from "@/app/actions/family";
 import { ActionForm, ConfirmButton } from "@/components/ActionForm";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { Card, ChildAvatar, Field, PageTitle, SectionHeader, buttonClass, inputClass } from "@/components/ui";
 import { requireFamily } from "@/lib/server/context";
 import { COMMON_TIMEZONES, fmt } from "@/lib/time";
@@ -20,9 +22,32 @@ export default async function SettingsPage() {
     .is("accepted_at", null)
     .order("created_at", { ascending: false });
 
+  const { data: checkin } = await ctx.supabase.from("checkin_settings").select("time").eq("family_id", ctx.family.id).maybeSingle();
   return (
     <div className="space-y-7 pb-6">
       <PageTitle title="Settings" subtitle={ctx.email} />
+      <Card className="divide-y divide-slate-100">
+        {[
+          ["/connections", "Email & connections", "plug"],
+          ["/inbox", "School announcements", "inbox"],
+          ["/meeting", "Family meeting", "sparkle"],
+        ].map(([href, label, icon]) => (
+          <Link key={href} href={href} className="flex items-center gap-3 px-4 py-3.5 text-[15px] font-medium">
+            <Icon name={icon as IconName} className="h-5 w-5 text-slate-500" />
+            <span className="flex-1">{label}</span>
+            <Icon name="chevronRight" className="h-4 w-4 text-slate-400" />
+          </Link>
+        ))}
+      </Card>
+      <Card className="space-y-3 p-4">
+        <h2 className="text-[15px] font-semibold">Pick-up check-in</h2>
+        <form action={saveCheckinTime} className="flex items-center gap-2">
+          <label htmlFor="checkin-time" className="flex-1 text-[15px]">Remind us at</label>
+          <input id="checkin-time" type="time" name="time" defaultValue={(checkin?.time ?? "15:00").slice(0, 5)} className={`${inputClass} w-32`} />
+          <button className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}>Save</button>
+        </form>
+        <EnablePush variant="row" />
+      </Card>
 
       {/* Children */}
       <section>

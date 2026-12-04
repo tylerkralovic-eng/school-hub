@@ -30,22 +30,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <span className="truncate text-lg font-semibold tracking-tight">{ctx.family.name}</span>
           </Link>
           <div className="flex items-center gap-2">
-            <TopNav reviewCount={count ?? 0} />
-            <Link href="/tasks" aria-label="Tasks" className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-200/60">
-              <Icon name="task" className="h-5 w-5" />
+            <TopNav />
+            <Link href="/add" aria-label="Snap or add school info" className="flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/60">
+              <Icon name="camera" className="h-[22px] w-[22px]" />
             </Link>
-            <Link href="/connections" aria-label="Connections" className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-200/60">
-              <Icon name="plug" className="h-5 w-5" />
+            <Link href="/review" aria-label={count ? `${count} ${count === 1 ? "thing needs" : "things need"} a look` : "Nothing needs a look"} className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/60">
+              <Icon name="bell" className="h-[22px] w-[22px]" />
+              {!!count && <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold text-white">{count}</span>}
             </Link>
-            <Link href="/settings" aria-label="Settings" className="flex h-9 w-9 items-center justify-center rounded-full text-slate-600 hover:bg-slate-200/60">
-              <Icon name="gear" className="h-5 w-5" />
+            <Link href="/settings" aria-label="Settings" className="flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-200/60">
+              <Icon name="gear" className="h-[22px] w-[22px]" />
             </Link>
           </div>
         </header>
         <ChildFilterBar kids={ctx.children} selected={selected} schoolNames={schoolNames} />
         <main className={`px-4 ${ctx.children.length < 2 ? "pt-4" : ""}`}>{children}</main>
       </div>
-      <BottomNav reviewCount={count ?? 0} />
+      <BottomNav />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { ExtractionError, extract, type ExtractFile } from "@/lib/pipeline/extract";
+import { autoApply } from "@/lib/pipeline/auto";
 import { findDuplicate, type Comparable } from "@/lib/pipeline/dedupe";
 import { normalizeItems } from "@/lib/pipeline/normalize";
 import { addDays, fmt, utcToZoned, zonedToUtc } from "@/lib/time";
@@ -98,7 +99,7 @@ export async function createDocument(db: Db, d: NewDocument): Promise<{ id: stri
 }
 
 /** Runs AI extraction for one document and stores review candidates. Never throws. */
-export async function processDocument(db: Db, documentId: string, opts: { extraFiles?: ExtractFile[] } = {}): Promise<{ status: string; candidates: number; error?: string }> {
+export async function processDocument(db: Db, documentId: string, opts: { extraFiles?: ExtractFile[] } = {}): Promise<{ status: string; candidates: number; error?: string; added?: number; merged?: number; skipped?: number; exceptions?: number }> {
   const { data: doc } = await db.from("source_documents").select("*").eq("id", documentId).single();
   if (!doc) return { status: "failed", candidates: 0, error: "Document not found" };
 
@@ -180,7 +181,7 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
   }
 
   const userSent = doc.channel === "upload" || doc.channel === "paste" || doc.channel === "share";
-  const status = rows.length ? "needs_review" : extraction.is_school_related || userSent ? "done" : "ignored";
+  let status: "needs_review" | "done" | "ignored" = rows.length ? "needs_review" : extraction.is_school_related || userSent ? "done" : "ignored";
   await db
     .from("source_documents")
     .update({
@@ -191,7 +192,10 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
       error: null,
     })
     .eq("id", doc.id);
-  return { status, candidates: rows.length };
+  // Add everything straight away; only exceptions wait for a parent.
+  const auto = rows.length ? await autoApply(db, doc.family_id, [doc.id]) : null;
+  if (auto && !auto.exceptions) status = "done";
+  return { status, candidates: rows.length, ...(auto ?? {}) };
 }
 
 export interface Decision {

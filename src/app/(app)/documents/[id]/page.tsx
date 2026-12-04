@@ -18,18 +18,29 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   if (!doc) notFound();
   const signed = doc.storage_path ? (await ctx.supabase.storage.from("documents").createSignedUrl(doc.storage_path, 300)).data?.signedUrl : null;
   const tz = ctx.family.timezone;
+  const images = (doc.image_paths ?? []).length
+    ? ((await ctx.supabase.storage.from("documents").createSignedUrls(doc.image_paths, 300)).data ?? []).flatMap((x, i) => (x.signedUrl ? [{ url: x.signedUrl, pdf: doc.image_paths[i].endsWith(".pdf") }] : []))
+    : [];
 
   return (
     <div className="space-y-5 pb-6">
       <PageTitle title={doc.title || "Original"} subtitle={`${CHANNEL_LABELS[doc.channel]}${doc.platform_key ? ` · ${platformName(doc.platform_key)}` : ""}${doc.sender ? ` · ${doc.sender}` : ""} · received ${fmt(doc.received_at, tz, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}`} />
       {doc.ai_summary && <p className="px-1 text-sm text-slate-600">{doc.ai_summary}</p>}
-      {inboxLink(doc) && <a href={inboxLink(doc)!} target="_blank" rel="noopener noreferrer" className={`${buttonClass.primary} w-full`}>Open in Gmail ({doc.origin_account})</a>}
+      {inboxLink(doc, ctx.myEmails) && <a href={inboxLink(doc, ctx.myEmails)!} target="_blank" rel="noopener noreferrer" className={`${buttonClass.primary} w-full`}>Open in Gmail ({doc.origin_account})</a>}
       {signed && doc.mime_type?.startsWith("image/") && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={signed} alt={doc.title ?? "Original document"} className="w-full rounded-2xl border border-slate-200 bg-white" />
       )}
       {signed && doc.mime_type === "application/pdf" && (
         <a href={signed} target="_blank" rel="noopener noreferrer" className={`${buttonClass.secondary} w-full`}>Open PDF</a>
+      )}
+      {images.map((im, i) =>
+        im.pdf ? (
+          <a key={i} href={im.url} target="_blank" rel="noopener noreferrer" className={`${buttonClass.secondary} w-full`}>Open attached PDF</a>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={im.url} alt={`Image ${i + 1} from this email`} className="w-full rounded-2xl border border-slate-200 bg-white" />
+        ),
       )}
       {doc.storage_path && !signed && <p className="text-sm text-rose-700">The original file is no longer available.</p>}
       {doc.text_content && (
