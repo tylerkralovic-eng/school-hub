@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { syncAllGmail } from "@/lib/integrations/gmail-sync";
+import { autoApplyAllPending } from "@/lib/pipeline/auto";
 import { sendCheckinReminders } from "@/lib/server/checkin-job";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -23,6 +24,7 @@ export async function GET(req: Request) {
   for (const [name, job] of [
     ["checkins", () => sendCheckinReminders(db)],
     ["gmail", () => syncAllGmail(db)],
+    ["pending", () => autoApplyAllPending(db)],
   ] as const) {
     try {
       result[name] = await job();

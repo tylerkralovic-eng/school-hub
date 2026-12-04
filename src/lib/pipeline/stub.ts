@@ -12,7 +12,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 function base(p: Partial<ExtractedItem>): ExtractedItem {
   return {
     kind: "event", category: "general", title: "[Test] item", details: null, date: null, start_time: null, end_date: null, end_time: null,
-    location: null, amount_usd: null, applies_to: "unknown", child_id: null, school_id: null, evidence: "", confidence: "high", uncertainty: null, ...p,
+    location: null, amount_usd: null, applies_to: "unknown", child_id: null, school_id: null, evidence: "", confidence: "high", uncertainty: null, needs_parent: false, ...p,
   };
 }
 
@@ -58,7 +58,7 @@ export function stubExtract(input: ExtractInput): Extraction {
       base({ title: "[Test] No school – teacher workday", category: "closure", date: addDays(today, 9), applies_to: "school", school_id: input.roster.schools[0]?.id ?? null, evidence: "NO SCHOOL" }),
       base({ title: "[Test] Winter concert", date: addDays(today, 12), start_time: "18:00", applies_to: "school", school_id: input.roster.schools[0]?.id ?? null, evidence: "Winter Concert 6pm" }),
       base({ kind: "task", category: "permission_form", title: "[Test] Return field trip form", date: addDays(today, 3), applies_to: "unknown", evidence: "Return form by ...", confidence: "medium" }),
-      base({ title: "[Test] Spirit week", date: null, applies_to: "school", school_id: input.roster.schools[0]?.id ?? null, evidence: "Spirit Week (date smudged)", uncertainty: "Date is not readable" }),
+      base({ title: "[Test] Spirit week", date: null, applies_to: "school", school_id: input.roster.schools[0]?.id ?? null, evidence: "Spirit Week (date smudged)", uncertainty: "Date is not readable", confidence: "low" }),
     );
   }
   return { is_school_related: items.length > 0, document_type: input.files.length ? "calendar" : "message", summary: `[Test mode] ${items.length} items found by the test stub.`, items };

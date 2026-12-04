@@ -28,7 +28,8 @@ export const ExtractedItemSchema = z.object({
   school_id: z.string().nullable().describe("Exact id from the roster when known, else null"),
   evidence: z.string().describe("Short verbatim quote from the source that supports this item"),
   confidence: z.enum(["high", "medium", "low"]),
-  uncertainty: z.string().nullable().describe("If anything is unclear (date, time, which child), explain briefly; else null"),
+  uncertainty: z.string().nullable().describe("If anything is unclear or missing, a short note for the parent; else null"),
+  needs_parent: z.boolean().describe("True ONLY if a parent must decide before this goes on the family's calendar: it may not apply to this family (e.g. optional clubs or teams the child may not be in), or key facts conflict. Missing details (no price, no deadline, see link) are NOT a reason."),
 });
 
 export const ExtractionSchema = z.object({

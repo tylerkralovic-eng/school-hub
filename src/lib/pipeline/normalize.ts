@@ -69,8 +69,6 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
       schoolId = hintSchool.id;
     } else if (school) {
       schoolId = school.id;
-    } else {
-      reasons.push("Which child is this for?");
     }
 
     // ---- when
@@ -90,7 +88,7 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
     if (date && Math.abs(daysBetween(hints.receivedDate, date)) > 400) reasons.push("Date looks far from when this was received — check the year");
 
     if (kind === "event") {
-      if (!date) reasons.push("No date found — add one or uncheck this item");
+      if (!date) kind = "announcement"; // no date → it can't go on the calendar; keep it as information
       else {
         allDay = !startTime;
         startsAt = zonedToUtc(date, startTime, tz);
@@ -114,8 +112,11 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
       }
     }
 
+    // Only real decisions become exceptions; other notes ride along in the details.
+    const flagged = it.confidence === "low" || it.needs_parent === true || reasons.length > 0;
     if (it.confidence === "low") reasons.push("The AI wasn't confident about this one");
-    if (it.uncertainty) reasons.push(clip(it.uncertainty, 200)!);
+    if (it.uncertainty && flagged) reasons.push(clip(it.uncertainty, 200)!);
+    const note = it.uncertainty && !flagged ? `Note: ${clip(it.uncertainty, 300)}` : null;
 
     const amount = typeof it.amount_usd === "number" && isFinite(it.amount_usd) && it.amount_usd >= 0 && it.amount_usd < 100000 ? Math.round(it.amount_usd * 100) : null;
 
@@ -128,7 +129,7 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
       kind,
       category: it.category,
       title,
-      details: clip(it.details, 4000),
+      details: clip([it.details, note].filter(Boolean).join("\n\n") || null, 4000),
       child_id: childId,
       school_id: schoolId,
       starts_at: startsAt,

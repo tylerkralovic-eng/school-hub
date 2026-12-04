@@ -20,7 +20,7 @@ const hints = { receivedDate: "2026-11-13" };
 function item(p: Partial<ExtractedItem>): ExtractedItem {
   return {
     kind: "event", category: "general", title: "Thing", details: null, date: "2026-11-20", start_time: null, end_date: null, end_time: null,
-    location: null, amount_usd: null, applies_to: "school", child_id: null, school_id: "sch-elem", evidence: "quote", confidence: "high", uncertainty: null, ...p,
+    location: null, amount_usd: null, applies_to: "school", child_id: null, school_id: "sch-elem", evidence: "quote", confidence: "high", uncertainty: null, needs_parent: false, ...p,
   };
 }
 
@@ -49,18 +49,27 @@ describe("normalizeItems", () => {
     expect(timed.needs_review).toBe(false);
   });
 
-  it("never invents a missing date — flags it instead", () => {
+  it("never invents a missing date — an undated event becomes information, not a calendar entry", () => {
     const [c] = normalizeItems([item({ date: null, title: "Picture day" })], roster, hints);
     expect(c.starts_at).toBeNull();
-    expect(c.needs_review).toBe(true);
-    expect(c.review_reason).toMatch(/No date/);
+    expect(c.kind).toBe("announcement");
+    expect(c.needs_review).toBe(false);
   });
 
-  it("rejects unknown child ids and asks which child", () => {
+  it("rejects unknown child ids (falls back to the school)", () => {
     const [c] = normalizeItems([item({ applies_to: "child", child_id: "made-up", school_id: null })], roster, hints);
     expect(c.child_id).toBeNull();
-    expect(c.needs_review).toBe(true);
-    expect(c.review_reason).toMatch(/Which child/);
+  });
+
+  it("only real decisions are exceptions; other notes ride along in details", () => {
+    const [note] = normalizeItems([item({ uncertainty: "No price stated", details: "Bring a coat" })], roster, hints);
+    expect(note.needs_review).toBe(false);
+    expect(note.details).toBe("Bring a coat\n\nNote: No price stated");
+    const [maybe] = normalizeItems([item({ uncertainty: "The flyer doesn't say which clubs Everley is in", needs_parent: true })], roster, hints);
+    expect(maybe.needs_review).toBe(true);
+    expect(maybe.review_reason).toMatch(/which clubs/);
+    const [low] = normalizeItems([item({ confidence: "low" })], roster, hints);
+    expect(low.needs_review).toBe(true);
   });
 
   it("uses the child the parent assigned when the AI is unsure", () => {

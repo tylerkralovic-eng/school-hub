@@ -31,7 +31,7 @@ export async function importSchoolEvents(
   if (doc.duplicate) return { added: 0, toReview: 0, batchId: doc.batchId };
   const items: ExtractedItem[] = events.map((e) => ({
     kind: "event", category: e.category, title: e.title, details: null, date: e.date, start_time: null, end_date: e.end_date, end_time: null, location: null, amount_usd: null,
-    applies_to: "school", child_id: null, school_id: ctx.schoolId, evidence: e.evidence || e.title, confidence: "high", uncertainty: null,
+    applies_to: "school", child_id: null, school_id: ctx.schoolId, evidence: e.evidence || e.title, confidence: "high", uncertainty: null, needs_parent: false,
   }));
   const drafts = normalizeItems(items, { timezone: tz, children: kids ?? [], schools: schools ?? [] }, { schoolId: ctx.schoolId, receivedDate: todayIn(tz) });
   const { data: cands } = await db.from("extraction_candidates").insert(drafts.map((d, i) => ({ ...d, family_id: ctx.familyId, document_id: doc.id, position: i }))).select("id, needs_review, kind, title, details, location, starts_at, ends_at");

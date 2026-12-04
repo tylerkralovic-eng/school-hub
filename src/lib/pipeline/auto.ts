@@ -99,3 +99,13 @@ export async function autoApply(db: Db, familyId: string, documentIds: string[])
   }
   return out;
 }
+
+/** Scheduler: anything still pending that isn't a real exception gets added. */
+export async function autoApplyAllPending(db: Db) {
+  const { data } = await db.from("extraction_candidates").select("family_id, document_id").eq("status", "pending").eq("needs_review", false).limit(2000);
+  const byFamily = new Map<string, Set<string>>();
+  for (const r of data ?? []) byFamily.set(r.family_id, (byFamily.get(r.family_id) ?? new Set()).add(r.document_id));
+  let added = 0;
+  for (const [familyId, docs] of byFamily) added += (await autoApply(db, familyId, [...docs])).added;
+  return { families: byFamily.size, added };
+}

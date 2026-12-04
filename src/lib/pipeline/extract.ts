@@ -45,6 +45,7 @@ Rules:
 - Lunch menus: do NOT create an item per day. Create one announcement (category lunch) listing the menu by date in details, plus separate items only for special days or anything requiring action.
 - A field trip typically yields an event (the trip) and tasks (permission slip, payment) — create each.
 - Match children strictly using the roster: use a child's id only if the source names that child, their grade, class, teacher, or an alias listed for them, or the parent assigned the document to them. School-wide items use applies_to "school" with the school id. If the content could apply to more than one child and you cannot tell, use applies_to "unknown".
+- needs_parent: School Hub adds items automatically, so set it true only when adding this item could be wrong for this family (optional activities a child may not be in, conflicting dates). Otherwise false — notes go in "uncertainty".
 - evidence: a short verbatim quote (or calendar cell text) that supports the item.
 - Titles are short and specific; include the event name, not dates.
 - If the content is not about school, childcare, or children's activities, set is_school_related false and return no items.

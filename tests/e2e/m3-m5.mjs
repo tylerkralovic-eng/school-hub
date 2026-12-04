@@ -109,8 +109,8 @@ await step("SMS: forwarded school text is ingested; unknown numbers are ignored"
   await p1.getByText("Text message ·").first().waitFor();
   assert((await p1.getByText(/Pajama day/).count()) === 1, "duplicate SMS ingested or missing");
   await p1.getByText(/Pajama day/).first().click();
-  await p1.getByTestId("candidate").first().waitFor({ timeout: 30000 });
-  assert(await p1.getByText("Forwarded by Tyler").first().isVisible(), "sender missing");
+  await p1.getByRole("heading", { name: /^Added \d+ things?$/ }).waitFor({ timeout: 30000 }); // added automatically
+  assert(await p1.getByText(/Forwarded by Tyler/).first().isVisible(), "sender missing");
 });
 
 let key;
