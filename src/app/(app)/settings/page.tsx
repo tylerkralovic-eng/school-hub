@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { saveCheckinTime } from "@/app/actions/behavior";
 import { EnablePush } from "@/components/EnablePush";
+import { deleteHelper, saveHelper } from "@/app/actions/plan";
 import { createInvite, deleteChild, deleteSchool, removeMember, revokeInvite, saveChild, saveSchool, updateFamily, updateProfile } from "@/app/actions/family";
 import { ActionForm, ConfirmButton } from "@/components/ActionForm";
 import { Icon } from "@/components/Icon";
@@ -24,6 +25,7 @@ export default async function SettingsPage() {
     .order("created_at", { ascending: false });
 
   const { data: checkin } = await ctx.supabase.from("checkin_settings").select("time").eq("family_id", ctx.family.id).maybeSingle();
+  const { data: helpers } = await ctx.supabase.from("helpers").select("*").eq("family_id", ctx.family.id).order("created_at");
   return (
     <div className="space-y-7 pb-6">
       <Link href="/family" className="inline-flex min-h-11 items-center gap-1 px-1 text-sm font-bold text-forest">← Family</Link>
@@ -169,6 +171,37 @@ export default async function SettingsPage() {
         </Card>
       </section>
 
+      {/* Helpers */}
+      <section id="helpers" className="scroll-mt-20">
+        <SectionHeader title="Helpers" />
+        <Card className="divide-y divide-line">
+          {(helpers ?? []).map((h) => (
+            <div key={h.id} className="flex items-center gap-3 px-4 py-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-mist text-sm font-bold text-forest">{h.name[0]}</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">{h.name}{h.relation && <span className="font-medium text-muted"> · {h.relation}</span>}</p>
+                <p className="truncate text-sm text-muted">{[h.phone, h.email].filter(Boolean).join(" · ") || "No phone or email yet"}</p>
+              </div>
+              <form action={deleteHelper}>
+                <input type="hidden" name="id" value={h.id} />
+                <ConfirmButton message={`Remove ${h.name}?`} className="min-h-11 text-sm font-bold text-muted">Remove</ConfirmButton>
+              </form>
+            </div>
+          ))}
+          <div className="px-4 py-4">
+            <p className="mb-3 text-sm text-muted">Grandparents, sitters, neighbors. When there&apos;s an appointment, ask them to watch the kids in one tap. They answer from a link — no app needed.</p>
+            <ActionForm action={saveHelper} submitLabel="Add helper" resetOnSuccess>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Name" htmlFor="h_name"><input id="h_name" name="name" required placeholder="Mike" className={inputClass} /></Field>
+                <Field label="Who (optional)" htmlFor="h_rel"><input id="h_rel" name="relation" placeholder="Grandpa" className={inputClass} /></Field>
+                <Field label="Mobile" htmlFor="h_phone"><input id="h_phone" name="phone" type="tel" className={inputClass} /></Field>
+                <Field label="Email" htmlFor="h_email"><input id="h_email" name="email" type="email" className={inputClass} /></Field>
+              </div>
+            </ActionForm>
+          </div>
+        </Card>
+      </section>
+
       {/* Profile */}
       <section>
         <SectionHeader title="You" />
@@ -176,6 +209,9 @@ export default async function SettingsPage() {
           <ActionForm action={updateProfile}>
             <Field label="Your name" htmlFor="display_name">
               <input id="display_name" name="display_name" defaultValue={ctx.me.display_name} required className={inputClass} />
+            </Field>
+            <Field label="Work email (optional)" htmlFor="work_email" hint="For calendar invites when you're covering pick-ups or appointments. Only used when you tap Send.">
+              <input id="work_email" name="work_email" type="email" defaultValue={ctx.me.work_email ?? ""} className={inputClass} />
             </Field>
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" name="digest" defaultChecked={ctx.me.digest_enabled} className="mt-0.5 h-5 w-5 rounded border-slate-300 accent-brand-600" />

@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { saveItem } from "@/app/actions/items";
 import { FormError, SubmitButton } from "@/components/forms";
 import { Field, inputClass } from "@/components/ui";
+import { REPEAT_LABELS } from "@/lib/tasks";
 
 export interface ItemFormValues {
   id?: string;
@@ -18,11 +19,12 @@ export interface ItemFormValues {
   endTime: string;
   location: string;
   assigneeId: string;
+  repeat?: string;
 }
 
 const CATS: [string, string][] = [
   ["general", "General"], ["closure", "School closed"], ["early_dismissal", "Early dismissal"], ["activity", "Activity"], ["permission_form", "Permission form"],
-  ["payment", "Payment"], ["supplies", "Supplies"], ["teacher_request", "Teacher request"], ["lunch", "Lunch"], ["reminder", "Reminder"],
+  ["payment", "Payment"], ["supplies", "Supplies"], ["teacher_request", "Teacher request"], ["lunch", "Lunch"], ["reminder", "Reminder"], ["appointment", "Appointment"],
 ];
 
 export function ItemForm({ values, whoOptions, members, back }: { values: ItemFormValues; whoOptions: { value: string; label: string }[]; members: { id: string; name: string }[]; back: string }) {
@@ -61,6 +63,14 @@ export function ItemForm({ values, whoOptions, members, back }: { values: ItemFo
           <select id="assigneeId" name="assigneeId" defaultValue={values.assigneeId} className={inputClass}>
             <option value="">Unassigned</option>
             {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        </Field>
+      )}
+      {kind === "task" && (
+        <Field label="Repeats" htmlFor="repeat">
+          <select id="repeat" name="repeat" defaultValue={values.repeat ?? ""} className={inputClass}>
+            <option value="">Doesn&apos;t repeat</option>
+            {Object.entries(REPEAT_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </Field>
       )}

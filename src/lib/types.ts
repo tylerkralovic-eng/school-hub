@@ -34,6 +34,7 @@ export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   teacher_request: "Teacher request",
   activity: "Activity",
   reminder: "Reminder",
+  appointment: "Appointment",
 };
 
 export const CHANNEL_LABELS: Record<Channel, string> = {

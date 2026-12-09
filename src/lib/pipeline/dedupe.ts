@@ -80,6 +80,12 @@ export function sameThingScore(a: Comparable, b: Comparable, tz: string): number
   const ra = range(a, tz);
   const rb = range(b, tz);
   const sim = similarity(a.title, b.title);
+  if (tasks === 2) {
+    // The same ask repeated by the teacher, the PTA and a room parent, often with slightly different deadlines.
+    if (!ra || !rb) return sim >= (!ra && !rb ? 0.8 : 0.7) ? sim : 0;
+    const gap = Math.abs(new Date(ra[0]).getTime() - new Date(rb[0]).getTime()) / 86400_000;
+    return gap <= 7 && sim >= (gap === 0 ? 0.5 : 0.6) ? sim : 0;
+  }
   if (!ra || !rb) return !ra && !rb && sim >= 0.8 ? sim : 0; // undated: only near-identical titles
   const overlap = ra[0] <= rb[1] && rb[0] <= ra[1];
   if (!overlap) return 0;

@@ -30,6 +30,19 @@ export async function deleteFamily(form: FormData) {
   redirect("/onboarding");
 }
 
+/** Test families only: wipe the family and start setup again with the same login. */
+export async function resetSandbox() {
+  const ctx = await requireFamily();
+  if (!ctx.family.sandbox || ctx.me.role !== "owner") redirect("/settings/data?error=sandbox");
+  const db = createAdminClient();
+  const { data: conns } = await db.from("gmail_connections").select("id").eq("family_id", ctx.family.id);
+  for (const c of conns ?? []) await db.from("integration_secrets").delete().eq("kind", "gmail").eq("owner_ref", c.id);
+  await removeFamilyFiles(ctx.family.id);
+  await db.from("families").delete().eq("id", ctx.family.id).eq("sandbox", true);
+  console.info("sandbox reset", ctx.family.id);
+  redirect("/onboarding");
+}
+
 /** Deletes the signed-in user's login. Owners with other members must delete the family or leave it to others first. */
 export async function deleteAccount() {
   const ctx = await requireFamily();

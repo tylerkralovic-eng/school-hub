@@ -79,7 +79,22 @@ export function withWorstPenalty<T extends Pick<TrackingSystem, "kind" | "levels
   if (!s.levels.length) return s;
   return { ...s, levels: s.levels.map((l, i) => (i === s.levels.length - 1 ? { ...l, points: clampPoints(p) } : l)) };
 }
-export interface Entry { child_id: string; day: string; level_key: string | null; count: number | null; points: number; note?: string | null }
+export interface Entry { child_id: string; day: string; level_key: string | null; count: number | null; points: number; note?: string | null; school_points?: number | null; home_ok?: boolean | null; bonus?: number }
+
+/** Was school logged on this entry? (A row can hold only a home check or bonus points.) */
+export const hasSchool = (e: Pick<Entry, "level_key" | "count">) => e.level_key != null || e.count != null;
+
+export const BONUS_MIN = -20;
+export const BONUS_MAX = 20;
+
+/**
+ * A day's points: school points, kept only if home went well too (a rough
+ * evening forfeits a good school day's points, never adds to a bad one), plus bonus.
+ */
+export function dayPoints(school: number | null | undefined, homeOk: boolean | null | undefined, bonus = 0): number {
+  const s = school ?? 0;
+  return (homeOk === false ? Math.min(s, 0) : s) + bonus;
+}
 
 export interface Choice { key: string; label: string; color: string; stroke: string; points: number; ratio: number; meaning: string }
 
@@ -138,8 +153,9 @@ export function choiceFor(s: TrackingSystem, e: Pick<Entry, "level_key" | "count
   return choicesFor(s).find((c) => c.key === key);
 }
 
-/** A "good day" for streaks: count systems need a perfect day; level systems the better half. */
-export function isGoodDay(s: TrackingSystem, e: Pick<Entry, "level_key" | "count">): boolean {
+/** A "good day" for streaks: count systems need a perfect day; level systems the better half. A rough evening at home spoils it. */
+export function isGoodDay(s: TrackingSystem, e: Pick<Entry, "level_key" | "count"> & { home_ok?: boolean | null }): boolean {
+  if (e.home_ok === false) return false;
   if (s.kind === "count") return e.count != null && e.count >= (s.count_max ?? 3);
   const idx = s.levels.findIndex((l) => l.key === e.level_key);
   return idx >= 0 && idx < Math.ceil(s.levels.length / 2);
@@ -154,7 +170,7 @@ export function streakLabel(s: TrackingSystem): string {
 
 /** Consecutive good days, most recent first. Days without an entry (weekends, no school) don't break it. */
 export function currentStreak(s: TrackingSystem, entries: Entry[]): number {
-  const sorted = entries.filter((e) => e.child_id === s.child_id).sort((a, b) => b.day.localeCompare(a.day));
+  const sorted = entries.filter((e) => e.child_id === s.child_id && hasSchool(e)).sort((a, b) => b.day.localeCompare(a.day));
   let n = 0;
   for (const e of sorted) {
     if (!isGoodDay(s, e)) break;

@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"behavior_entries": {
                   Row: {
-                    "child_id": string,"count": number | null,"created_at": string,"day": string,"family_id": string,"id": string,"level_key": string | null,"note": string | null,"points": number,"recorded_by": string | null,"updated_at": string
+                    "bonus": number,"child_id": string,"count": number | null,"created_at": string,"day": string,"family_id": string,"home_ok": boolean | null,"id": string,"level_key": string | null,"note": string | null,"points": number,"recorded_by": string | null,"school_points": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "child_id": string,"count"?: number | null,"created_at"?: string,"day": string,"family_id": string,"id"?: string,"level_key"?: string | null,"note"?: string | null,"points"?: number,"recorded_by"?: string | null,"updated_at"?: string
+                    "bonus"?: number,"child_id": string,"count"?: number | null,"created_at"?: string,"day": string,"family_id": string,"home_ok"?: boolean | null,"id"?: string,"level_key"?: string | null,"note"?: string | null,"points"?: number,"recorded_by"?: string | null,"school_points"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "child_id"?: string,"count"?: number | null,"created_at"?: string,"day"?: string,"family_id"?: string,"id"?: string,"level_key"?: string | null,"note"?: string | null,"points"?: number,"recorded_by"?: string | null,"updated_at"?: string
+                    "bonus"?: number,"child_id"?: string,"count"?: number | null,"created_at"?: string,"day"?: string,"family_id"?: string,"home_ok"?: boolean | null,"id"?: string,"level_key"?: string | null,"note"?: string | null,"points"?: number,"recorded_by"?: string | null,"school_points"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -151,14 +151,14 @@ isOneToOne: false
                   ]
                 },"extraction_candidates": {
                   Row: {
-                    "all_day": boolean,"amount_cents": number | null,"category": Database["public"]['Enums']["item_category"],"child_id": string | null,"created_at": string,"details": string | null,"document_id": string,"due_at": string | null,"duplicate_of": string | null,"ends_at": string | null,"evidence": string | null,"family_id": string,"id": string,"kind": Database["public"]['Enums']["item_kind"],"location": string | null,"needs_review": boolean,"position": number,"review_reason": string | null,"school_id": string | null,"starts_at": string | null,"status": Database["public"]['Enums']["candidate_status"],"title": string
+                    "all_day": boolean,"amount_cents": number | null,"category": Database["public"]['Enums']["item_category"],"child_id": string | null,"confirmed": boolean,"created_at": string,"details": string | null,"document_id": string,"due_at": string | null,"duplicate_of": string | null,"ends_at": string | null,"evidence": string | null,"family_id": string,"id": string,"kind": Database["public"]['Enums']["item_kind"],"location": string | null,"needs_review": boolean,"position": number,"review_reason": string | null,"school_id": string | null,"start_at": string | null,"starts_at": string | null,"status": Database["public"]['Enums']["candidate_status"],"title": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "all_day"?: boolean,"amount_cents"?: number | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"created_at"?: string,"details"?: string | null,"document_id": string,"due_at"?: string | null,"duplicate_of"?: string | null,"ends_at"?: string | null,"evidence"?: string | null,"family_id": string,"id"?: string,"kind": Database["public"]['Enums']["item_kind"],"location"?: string | null,"needs_review"?: boolean,"position"?: number,"review_reason"?: string | null,"school_id"?: string | null,"starts_at"?: string | null,"status"?: Database["public"]['Enums']["candidate_status"],"title": string
+                    "all_day"?: boolean,"amount_cents"?: number | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"confirmed"?: boolean,"created_at"?: string,"details"?: string | null,"document_id": string,"due_at"?: string | null,"duplicate_of"?: string | null,"ends_at"?: string | null,"evidence"?: string | null,"family_id": string,"id"?: string,"kind": Database["public"]['Enums']["item_kind"],"location"?: string | null,"needs_review"?: boolean,"position"?: number,"review_reason"?: string | null,"school_id"?: string | null,"start_at"?: string | null,"starts_at"?: string | null,"status"?: Database["public"]['Enums']["candidate_status"],"title": string
                   }
                   Update: {
-                    "all_day"?: boolean,"amount_cents"?: number | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"created_at"?: string,"details"?: string | null,"document_id"?: string,"due_at"?: string | null,"duplicate_of"?: string | null,"ends_at"?: string | null,"evidence"?: string | null,"family_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["item_kind"],"location"?: string | null,"needs_review"?: boolean,"position"?: number,"review_reason"?: string | null,"school_id"?: string | null,"starts_at"?: string | null,"status"?: Database["public"]['Enums']["candidate_status"],"title"?: string
+                    "all_day"?: boolean,"amount_cents"?: number | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"confirmed"?: boolean,"created_at"?: string,"details"?: string | null,"document_id"?: string,"due_at"?: string | null,"duplicate_of"?: string | null,"ends_at"?: string | null,"evidence"?: string | null,"family_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["item_kind"],"location"?: string | null,"needs_review"?: boolean,"position"?: number,"review_reason"?: string | null,"school_id"?: string | null,"start_at"?: string | null,"starts_at"?: string | null,"status"?: Database["public"]['Enums']["candidate_status"],"title"?: string
                   }
                   Relationships: [
                     {
@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"families": {
                   Row: {
-                    "calendar_token": string,"context": NonNullable<Json>,"created_at": string,"created_by": string | null,"document_retention_days": number | null,"id": string,"name": string,"timezone": string
+                    "calendar_token": string,"context": NonNullable<Json>,"created_at": string,"created_by": string | null,"document_retention_days": number | null,"id": string,"name": string,"sandbox": boolean,"timezone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "calendar_token"?: string,"context"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"document_retention_days"?: number | null,"id"?: string,"name": string,"timezone"?: string
+                    "calendar_token"?: string,"context"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"document_retention_days"?: number | null,"id"?: string,"name": string,"sandbox"?: boolean,"timezone"?: string
                   }
                   Update: {
-                    "calendar_token"?: string,"context"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"document_retention_days"?: number | null,"id"?: string,"name"?: string,"timezone"?: string
+                    "calendar_token"?: string,"context"?: NonNullable<Json>,"created_at"?: string,"created_by"?: string | null,"document_retention_days"?: number | null,"id"?: string,"name"?: string,"sandbox"?: boolean,"timezone"?: string
                   }
                   Relationships: [
                     
@@ -249,14 +249,14 @@ isOneToOne: false
                   ]
                 },"family_members": {
                   Row: {
-                    "created_at": string,"digest_enabled": boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                    "created_at": string,"digest_enabled": boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string,"work_email": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"digest_enabled"?: boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                    "created_at"?: string,"digest_enabled"?: boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string,"work_email"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"digest_enabled"?: boolean,"display_name"?: string,"email"?: string,"family_id"?: string,"last_digest_on"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                    "created_at"?: string,"digest_enabled"?: boolean,"display_name"?: string,"email"?: string,"family_id"?: string,"last_digest_on"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string,"work_email"?: string | null
                   }
                   Relationships: [
                     {
@@ -307,6 +307,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"helper_requests": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"family_id": string,"helper_id": string,"id": string,"item_id": string,"responded_at": string | null,"status": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id": string,"helper_id": string,"id"?: string,"item_id": string,"responded_at"?: string | null,"status"?: string,"token"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"family_id"?: string,"helper_id"?: string,"id"?: string,"item_id"?: string,"responded_at"?: string | null,"status"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "helper_requests_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "helper_requests_helper_id_fkey"
+      columns: ["helper_id"]
+isOneToOne: false
+      referencedRelation: "helpers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "helper_requests_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"helpers": {
+                  Row: {
+                    "created_at": string,"email": string | null,"family_id": string,"id": string,"name": string,"phone": string | null,"relation": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email"?: string | null,"family_id": string,"id"?: string,"name": string,"phone"?: string | null,"relation"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string | null,"family_id"?: string,"id"?: string,"name"?: string,"phone"?: string | null,"relation"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "helpers_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ingest_tokens": {
                   Row: {
                     "created_at": string,"family_id": string,"id": string,"label": string,"last_used_at": string | null,"token_hash": string,"user_id": string
@@ -347,6 +399,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"item_plans": {
+                  Row: {
+                    "coverage": string | null,"family_id": string,"going": (string)[],"item_id": string,"updated_at": string,"updated_by": string | null,"work_invite_sent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "coverage"?: string | null,"family_id": string,"going"?: (string)[],"item_id": string,"updated_at"?: string,"updated_by"?: string | null,"work_invite_sent_at"?: string | null
+                  }
+                  Update: {
+                    "coverage"?: string | null,"family_id"?: string,"going"?: (string)[],"item_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"work_invite_sent_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "item_plans_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "item_plans_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: true
+      referencedRelation: "items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"item_sources": {
                   Row: {
                     "created_at": string,"document_id": string,"evidence": string | null,"family_id": string,"item_id": string
@@ -381,14 +459,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "all_day": boolean,"amount_cents": number | null,"assignee_id": string | null,"category": Database["public"]['Enums']["item_category"],"child_id": string | null,"completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string | null,"details": string | null,"due_at": string | null,"ends_at": string | null,"family_id": string,"id": string,"kind": Database["public"]['Enums']["item_kind"],"location": string | null,"school_id": string | null,"series": string | null,"starts_at": string | null,"title": string,"updated_at": string
+                    "all_day": boolean,"amount_cents": number | null,"assignee_id": string | null,"category": Database["public"]['Enums']["item_category"],"child_id": string | null,"completed_at": string | null,"completed_by": string | null,"created_at": string,"created_by": string | null,"details": string | null,"due_at": string | null,"ends_at": string | null,"family_id": string,"id": string,"kind": Database["public"]['Enums']["item_kind"],"location": string | null,"repeat": string | null,"school_id": string | null,"series": string | null,"start_at": string | null,"starts_at": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "all_day"?: boolean,"amount_cents"?: number | null,"assignee_id"?: string | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"due_at"?: string | null,"ends_at"?: string | null,"family_id": string,"id"?: string,"kind": Database["public"]['Enums']["item_kind"],"location"?: string | null,"school_id"?: string | null,"series"?: string | null,"starts_at"?: string | null,"title": string,"updated_at"?: string
+                    "all_day"?: boolean,"amount_cents"?: number | null,"assignee_id"?: string | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"due_at"?: string | null,"ends_at"?: string | null,"family_id": string,"id"?: string,"kind": Database["public"]['Enums']["item_kind"],"location"?: string | null,"repeat"?: string | null,"school_id"?: string | null,"series"?: string | null,"start_at"?: string | null,"starts_at"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "all_day"?: boolean,"amount_cents"?: number | null,"assignee_id"?: string | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"due_at"?: string | null,"ends_at"?: string | null,"family_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["item_kind"],"location"?: string | null,"school_id"?: string | null,"series"?: string | null,"starts_at"?: string | null,"title"?: string,"updated_at"?: string
+                    "all_day"?: boolean,"amount_cents"?: number | null,"assignee_id"?: string | null,"category"?: Database["public"]['Enums']["item_category"],"child_id"?: string | null,"completed_at"?: string | null,"completed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"details"?: string | null,"due_at"?: string | null,"ends_at"?: string | null,"family_id"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["item_kind"],"location"?: string | null,"repeat"?: string | null,"school_id"?: string | null,"series"?: string | null,"start_at"?: string | null,"starts_at"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -664,7 +742,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "candidate_status": "pending"|"approved"|"rejected","channel": "upload"|"paste"|"share"|"gmail"|"sms"|"manual"|"web","document_status": "pending"|"processing"|"needs_review"|"done"|"failed"|"ignored","item_category": "general"|"closure"|"early_dismissal"|"supplies"|"permission_form"|"payment"|"lunch"|"teacher_request"|"activity"|"reminder","item_kind": "event"|"task"|"announcement","member_role": "owner"|"parent"
+            "candidate_status": "pending"|"approved"|"rejected","channel": "upload"|"paste"|"share"|"gmail"|"sms"|"manual"|"web","document_status": "pending"|"processing"|"needs_review"|"done"|"failed"|"ignored","item_category": "general"|"closure"|"early_dismissal"|"supplies"|"permission_form"|"payment"|"lunch"|"teacher_request"|"activity"|"reminder"|"appointment","item_kind": "event"|"task"|"announcement","member_role": "owner"|"parent"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -784,7 +862,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "candidate_status": ["pending", "approved", "rejected"],"channel": ["upload", "paste", "share", "gmail", "sms", "manual", "web"],"document_status": ["pending", "processing", "needs_review", "done", "failed", "ignored"],"item_category": ["general", "closure", "early_dismissal", "supplies", "permission_form", "payment", "lunch", "teacher_request", "activity", "reminder"],"item_kind": ["event", "task", "announcement"],"member_role": ["owner", "parent"]
+            "candidate_status": ["pending", "approved", "rejected"],"channel": ["upload", "paste", "share", "gmail", "sms", "manual", "web"],"document_status": ["pending", "processing", "needs_review", "done", "failed", "ignored"],"item_category": ["general", "closure", "early_dismissal", "supplies", "permission_form", "payment", "lunch", "teacher_request", "activity", "reminder", "appointment"],"item_kind": ["event", "task", "announcement"],"member_role": ["owner", "parent"]
           }
         }
 } as const

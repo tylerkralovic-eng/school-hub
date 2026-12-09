@@ -3,10 +3,12 @@ import { claimReward, deleteReward, removeTracking, saveReward, saveTrackingSett
 import { ActionForm, ConfirmButton } from "@/components/ActionForm";
 import { BehaviorSummary, rewardProgress } from "@/components/behavior/BehaviorSummary";
 import { CheckIn } from "@/components/behavior/CheckIn";
+import { HomeCheck } from "@/components/behavior/HomeCheck";
+import { homeKids } from "@/lib/server/checkin";
 import { DayEditor } from "@/components/behavior/DayEditor";
 import { Icon } from "@/components/Icon";
 import { Card, ChildAvatar, EmptyState, Field, Notice, PageTitle, buttonClass, inputClass } from "@/components/ui";
-import { choicesFor, countPointsMap, currentStreak, monthStart, streakLabel, sumPoints, weekdaysBetween } from "@/lib/behavior";
+import { choicesFor, countPointsMap, currentStreak, hasSchool, monthStart, streakLabel, sumPoints, weekdaysBetween } from "@/lib/behavior";
 import { requireFamily } from "@/lib/server/context";
 import { clientChoices, loadBehavior, shapeOf } from "@/lib/server/behavior";
 import { getChildFilter } from "@/lib/server/filters";
@@ -42,9 +44,15 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-6 pb-6">
-      <PageTitle title="Points" subtitle="Log days, fill in history and set prizes." action={<span className="flex gap-2"><Link href="/meeting" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}>Family meeting</Link><Link href="/points/kids" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}>Kid view</Link></span>} />
+      <PageTitle title="Points" subtitle="Log days, fill in history and set prizes." action={<span className="flex gap-2"><Link href="/meeting" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}>Family Five</Link><Link href="/points/kids" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}>Kid view</Link></span>} />
       {sp.setup === "done" && <Notice tone="ok" title="Tracking is on">Log today below. To fill in earlier days, tap them in the month grid.</Notice>}
       <BehaviorSummary ctx={ctx} systems={systems} entries={entries} rewards={rewards} today={today} childFilter={childFilter} showCheckIn={false} />
+      {homeKids(ctx, systems, entries, today).length > 0 && (
+        <section aria-labelledby="homecheck" className="rounded-2xl border border-line bg-white p-4">
+          <h2 id="homecheck" className="mb-3 text-lg font-semibold">Home today</h2>
+          <HomeCheck kids={homeKids(ctx, systems, entries, today).filter((k) => !childFilter || k.id === childFilter)} day={today} />
+        </section>
+      )}
 
       {kids.map((kid) => {
         const s = systems.find((x) => x.child_id === kid.id);
@@ -58,7 +66,7 @@ export default async function PointsPage({ searchParams }: { searchParams: Promi
         const shape = shapeOf(s);
         const choices = clientChoices(s);
         const mine = entries.filter((e) => e.child_id === kid.id);
-        const values = Object.fromEntries(mine.map((e) => [e.day, s.kind === "count" ? String(e.count) : (e.level_key ?? "")]));
+        const values = Object.fromEntries(mine.filter(hasSchool).map((e) => [e.day, s.kind === "count" ? String(e.count) : (e.level_key ?? "")]));
         const streak = currentStreak(s, mine);
         const prizes = rewards.filter((r) => r.child_id === kid.id);
         return (

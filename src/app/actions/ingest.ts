@@ -8,6 +8,7 @@ import type { ActionState } from "@/components/forms";
 import { features } from "@/lib/env";
 import { ALLOWED_MIME, MAX_FILE_BYTES, applyReview, createDocument, processDocument, sha256, type Decision } from "@/lib/pipeline/process";
 import { audit, requireFamily, type FamilyContext } from "@/lib/server/context";
+import { itemsOnlyFrom } from "@/lib/server/items";
 import { isValidDate, isValidTime } from "@/lib/time";
 
 /** Caps AI usage per parent (cost and abuse protection): 60 documents per hour. */
@@ -166,12 +167,20 @@ export async function approveReview(_: ActionState, form: FormData): Promise<Act
   redirect(`${batch ? `/review/${batch}` : "/review"}?saved=${result.created}&merged=${result.merged}&skipped=${result.rejected}`);
 }
 
-/** Deletes an original document (file + text) and its pending suggestions. Approved items stay. */
+/**
+ * Deletes an original document (file + text) and its pending suggestions.
+ * By default also removes the things it added that came ONLY from it
+ * (something also mentioned in another email stays, minus this source).
+ */
 export async function deleteDocument(form: FormData) {
   const ctx = await requireFamily();
   const id = String(form.get("id"));
   const { data: doc } = await ctx.supabase.from("source_documents").select("id, storage_path").eq("id", id).eq("family_id", ctx.family.id).single();
   if (!doc) return;
+  if (form.get("keepItems") !== "1") {
+    const only = await itemsOnlyFrom(ctx.supabase, ctx.family.id, doc.id);
+    if (only.length) await ctx.supabase.from("items").delete().in("id", only).eq("family_id", ctx.family.id);
+  }
   if (doc.storage_path) await ctx.supabase.storage.from("documents").remove([doc.storage_path]);
   await ctx.supabase.from("source_documents").delete().eq("id", doc.id);
   await audit(ctx, "document.deleted", doc.id);

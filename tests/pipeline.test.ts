@@ -20,7 +20,7 @@ const hints = { receivedDate: "2026-11-13" };
 function item(p: Partial<ExtractedItem>): ExtractedItem {
   return {
     kind: "event", category: "general", title: "Thing", details: null, date: "2026-11-20", start_time: null, end_date: null, end_time: null,
-    location: null, amount_usd: null, applies_to: "school", child_id: null, school_id: "sch-elem", evidence: "quote", confidence: "high", uncertainty: null, needs_parent: false, ...p,
+    location: null, amount_usd: null, applies_to: "school", child_id: null, school_id: "sch-elem", evidence: "quote", confidence: "high", uncertainty: null, needs_parent: false, confirmed: false, other_group: false, prep_days: null, ...p,
   };
 }
 

@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { choiceFor, currentStreak, isGoodDay, schoolWeek, sumPoints, type Entry, type TrackingSystem } from "@/lib/behavior";
+import { choiceFor, currentStreak, hasSchool, isGoodDay, schoolWeek, sumPoints, type Entry, type TrackingSystem } from "@/lib/behavior";
 import { rewardProgressFor } from "@/lib/meeting/progress";
 import { meetingWindow, nextMeetingDate, upcomingMeetingDates, type MeetingSettings } from "@/lib/meeting/schedule";
 import { pickValue, valueByKey, type Value } from "@/lib/meeting/values";
@@ -41,8 +41,8 @@ export async function syncMeetingItems(db: Db, family: { id: string; timezone: s
         family_id: family.id,
         kind: "event" as const,
         category: "activity" as const,
-        title: "Family meeting",
-        details: "Open this week's meeting deck in Involved (Points → Family meeting).",
+        title: "Family Five",
+        details: "Open this week's Family Five deck in Involved (Family → Family Five).",
         starts_at: w.start,
         ends_at: w.end,
         series: MEETING_SERIES,
@@ -129,13 +129,13 @@ export async function loadDeck(ctx: FamilyContext, requested?: string | null): P
     if (!s) continue;
     const mine = behavior.entries.filter((e) => e.child_id === child.id && e.day <= reviewWeek[4]);
     const days = reviewWeek.map((d) => {
-      const e = mine.find((x) => x.day === d);
+      const e = mine.find((x) => x.day === d && hasSchool(x));
       const c = e ? choiceFor(s, e) : undefined;
       return { day: d, label: c?.label ?? "Not logged", color: c?.color, stroke: c?.stroke, count: e?.count ?? null, points: e ? e.points : null };
     });
     const logged = days.filter((d) => d.points !== null).length;
     const goodDays = reviewWeek.filter((d) => {
-      const e = mine.find((x) => x.day === d);
+      const e = mine.find((x) => x.day === d && hasSchool(x));
       return e && isGoodDay(s, e);
     }).length;
     const base = {

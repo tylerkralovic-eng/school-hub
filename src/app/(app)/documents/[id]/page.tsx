@@ -4,7 +4,7 @@ import { ConfirmButton } from "@/components/ActionForm";
 import { Card, PageTitle, buttonClass } from "@/components/ui";
 import { platformName } from "@/lib/platforms";
 import { requireFamily } from "@/lib/server/context";
-import { inboxLink } from "@/lib/server/items";
+import { inboxLink, itemsOnlyFrom } from "@/lib/server/items";
 import { fmt } from "@/lib/time";
 import { CHANNEL_LABELS } from "@/lib/types";
 
@@ -18,6 +18,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   if (!doc) notFound();
   const signed = doc.storage_path ? (await ctx.supabase.storage.from("documents").createSignedUrl(doc.storage_path, 300)).data?.signedUrl : null;
   const tz = ctx.family.timezone;
+  const onlyHere = await itemsOnlyFrom(ctx.supabase, ctx.family.id, doc.id);
   const images = (doc.image_paths ?? []).length
     ? ((await ctx.supabase.storage.from("documents").createSignedUrls(doc.image_paths, 300)).data ?? []).flatMap((x, i) => (x.signedUrl ? [{ url: x.signedUrl, pdf: doc.image_paths[i].endsWith(".pdf") }] : []))
     : [];
@@ -49,10 +50,18 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         </Card>
       )}
       {!doc.storage_path && !doc.text_content && <p className="text-sm text-slate-500">The original content was removed by your retention setting.</p>}
-      <form action={deleteDocument}>
+      <form action={deleteDocument} className="space-y-3">
         <input type="hidden" name="id" value={doc.id} />
         <input type="hidden" name="back" value="/add" />
-        <ConfirmButton message="Delete this original? Items already added stay, but lose this source link." className={`${buttonClass.danger} w-full`}>Delete original</ConfirmButton>
+        {onlyHere.length > 0 && (
+          <label className="flex min-h-11 items-center gap-3 rounded-[12px] border border-line bg-surface px-3 text-[15px]">
+            <input type="checkbox" name="keepItems" value="1" className="h-5 w-5 accent-[#183d32]" />
+            Keep the {onlyHere.length} {onlyHere.length === 1 ? "thing" : "things"} it added
+          </label>
+        )}
+        <ConfirmButton message={onlyHere.length ? `Delete this original and the ${onlyHere.length} ${onlyHere.length === 1 ? "thing" : "things"} it added (unless you ticked Keep)?` : "Delete this original?"} className={`${buttonClass.danger} w-full`}>
+          {onlyHere.length ? `Delete original and its ${onlyHere.length} ${onlyHere.length === 1 ? "entry" : "entries"}` : "Delete original"}
+        </ConfirmButton>
       </form>
     </div>
   );

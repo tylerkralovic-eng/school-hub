@@ -33,7 +33,7 @@ export async function sendCheckinReminders(db: Db, now = new Date()) {
     const { data: already } = await db.from("checkin_sent").select("day").eq("family_id", familyId).eq("day", today).maybeSingle();
     if (already) continue;
     const kids = (systems ?? []).filter((s) => s.family_id === familyId).map((s) => s.child_id);
-    const { data: logged } = await db.from("behavior_entries").select("child_id").eq("family_id", familyId).eq("day", today);
+    const { data: logged } = await db.from("behavior_entries").select("child_id").eq("family_id", familyId).eq("day", today).or("level_key.not.is.null,count.not.is.null");
     if (kids.every((k) => logged?.some((l) => l.child_id === k))) continue;
     const { count: closed } = await db.from("items").select("id", { count: "exact", head: true }).eq("family_id", familyId).eq("category", "closure").lte("starts_at", zonedToUtc(addDays(today, 1), null, tz)).or(`ends_at.gte.${zonedToUtc(today, null, tz)},starts_at.gte.${zonedToUtc(today, null, tz)}`);
     if (closed) continue;

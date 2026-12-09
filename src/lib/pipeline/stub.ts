@@ -12,7 +12,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 function base(p: Partial<ExtractedItem>): ExtractedItem {
   return {
     kind: "event", category: "general", title: "[Test] item", details: null, date: null, start_time: null, end_date: null, end_time: null,
-    location: null, amount_usd: null, applies_to: "unknown", child_id: null, school_id: null, evidence: "", confidence: "high", uncertainty: null, needs_parent: false, ...p,
+    location: null, amount_usd: null, applies_to: "unknown", child_id: null, school_id: null, evidence: "", confidence: "high", uncertainty: null, needs_parent: false, confirmed: false, other_group: false, prep_days: null, ...p,
   };
 }
 
@@ -36,10 +36,13 @@ export function stubExtract(input: ExtractInput): Extraction {
         hh = `${String(h).padStart(2, "0")}:${time[2]}`;
       }
       if (!m && !isTask) continue;
+      const booked = /\b(signed up|you are scheduled|appointment (?:is )?confirmed|booking confirmed)\b/i.test(sentence);
       items.push(
         base({
-          kind: isTask ? "task" : "event",
-          category: /\$\d/.test(sentence) ? "payment" : /no school|closed/i.test(sentence) ? "closure" : "general",
+          kind: isTask && !booked ? "task" : "event",
+          category: booked ? "appointment" : /\$\d/.test(sentence) ? "payment" : /no school|closed/i.test(sentence) ? "closure" : "general",
+          confirmed: booked,
+          prep_days: isTask && /gift card|buy|donat/i.test(sentence) ? 3 : null,
           title: `[Test] ${sentence.replace(/\s+/g, " ").trim().slice(0, 60)}`,
           date,
           start_time: isTask ? null : hh,

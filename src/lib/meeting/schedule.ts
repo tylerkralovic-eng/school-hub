@@ -46,10 +46,10 @@ export function meetingIcs(opts: { familyId: string; familyName: string; tz: str
     `DTSTART;TZID=${opts.tz}:${local(opts.firstDate, s.time)}`,
     `DTEND;TZID=${opts.tz}:${local(endTime.date, endTime.time)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[s.day]}`,
-    `SUMMARY:${esc(`${opts.familyName} family meeting`)}`,
+    `SUMMARY:${esc(`${opts.familyName} Family Five`)}`,
     `DESCRIPTION:${esc(`This week's deck: ${opts.deckUrl}`)}`,
     `URL:${opts.deckUrl}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Family meeting in 30 minutes", "TRIGGER:-PT30M", "END:VALARM",
+    "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Family Five in 30 minutes", "TRIGGER:-PT30M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n") + "\r\n";
 }

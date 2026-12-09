@@ -14,7 +14,7 @@ const time12 = (t: string) => {
 export function MeetingControls({ date, isCurrent, settings, valueKey, values, untracked, saved, error }: { date: string; isCurrent: boolean; settings: MeetingSettings | null; valueKey: string; values: { key: string; name: string }[]; untracked: string[]; saved: boolean; error: boolean }) {
   return (
     <div className="no-print mx-auto max-w-5xl space-y-4 px-4">
-      {saved && <Notice tone="ok" title="Family meeting is on the calendar">The next 8 meetings are on your Involved calendar, and on any calendar subscribed to it.</Notice>}
+      {saved && <Notice tone="ok" title="Family Five is on the calendar">The next 8 are on your Involved calendar, and on any calendar subscribed to it.</Notice>}
       {error && <Notice tone="error" title="Couldn't save">Pick a day and a time, then try again.</Notice>}
 
       <section className="rounded-2xl border border-line bg-white p-4">
@@ -38,7 +38,7 @@ export function MeetingControls({ date, isCurrent, settings, valueKey, values, u
       </section>
 
       <section id="meeting-settings" className="scroll-mt-20 rounded-2xl border border-line bg-white p-4">
-        <h2 className="text-[15px] font-semibold">{settings ? `Every ${DAY_NAMES[settings.day]} at ${time12(settings.time)}` : "Make it a weekly meeting"}</h2>
+        <h2 className="text-[15px] font-semibold">{settings ? `Every ${DAY_NAMES[settings.day]} at ${time12(settings.time)}` : "Make it weekly"}</h2>
         <p className="mt-0.5 text-sm text-slate-600">
           {settings ? "It's on your Involved calendar. The deck updates itself each week." : "Puts it on your Involved calendar every week, and builds this deck fresh each time."}
         </p>
@@ -62,7 +62,7 @@ export function MeetingControls({ date, isCurrent, settings, valueKey, values, u
               <span className="text-xs font-normal text-slate-500">.ics · repeats weekly</span>
             </a>
             <form action={stopMeetings}>
-              <button className="text-sm font-medium text-rose-600">Stop weekly meetings</button>
+              <button className="text-sm font-medium text-rose-600">Stop weekly Family Five</button>
             </form>
           </div>
         )}

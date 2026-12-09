@@ -9,12 +9,14 @@ import { TaskToggle } from "@/components/TaskToggle";
 import { EmptyState, KindIcon, buttonClass } from "@/components/ui";
 import { choiceFor, schoolWeek, weekday } from "@/lib/behavior";
 import { loadBehavior, shapeOf } from "@/lib/server/behavior";
-import { quickKids } from "@/lib/server/checkin";
+import { homeKids, quickKids } from "@/lib/server/checkin";
+import { HomeCheck } from "@/components/behavior/HomeCheck";
 import { requireFamily } from "@/lib/server/context";
 import { getChildFilter } from "@/lib/server/filters";
 import { nextGap } from "@/lib/server/gaps";
 import { ITEM_SELECT, childOrFilter, type ItemView } from "@/lib/server/items";
 import { MEETING_SERIES } from "@/lib/server/meeting";
+import { isTaskNow } from "@/lib/tasks";
 import { addDays, dueLabel, fmt, fmtTime, todayIn, utcToZoned, zonedToUtc } from "@/lib/time";
 
 export const metadata = { title: "Today · Involved" };
@@ -34,7 +36,6 @@ export default async function HomePage() {
   const today = todayIn(tz, now);
   const startToday = zonedToUtc(today, null, tz);
   const startTomorrow = zonedToUtc(addDays(today, 1), null, tz);
-  const in3 = zonedToUtc(addDays(today, 3), null, tz);
   const in7 = zonedToUtc(addDays(today, 7), null, tz);
   const in8 = zonedToUtc(addDays(today, 8), null, tz);
 
@@ -55,9 +56,13 @@ export default async function HomePage() {
   const events = (eventsRes.data ?? []) as ItemView[];
 
   // Urgent: past due, due in the next 3 days, payments due this week, closures today/tomorrow.
-  const urgent = tasks.filter((t) => t.due_at! < in3 || (t.category === "payment" && t.due_at! < in7));
+  const urgent = tasks.filter((t) => isTaskNow(t, now, startToday) || (t.category === "payment" && t.due_at! < in7));
   const alerts = events.filter((e) => e.starts_at! < zonedToUtc(addDays(today, 2), null, tz) && (e.category === "closure" || e.category === "early_dismissal"));
   const meeting = events.find((e) => e.series === MEETING_SERIES && e.starts_at! < zonedToUtc(addDays(today, 2), null, tz) && e.starts_at! >= now.toISOString());
+  // Appointments nobody has planned yet (who's going / who has the other kids).
+  const upcomingAppts = events.filter((e) => e.category === "appointment" && e.starts_at! >= now.toISOString());
+  const { data: planned } = upcomingAppts.length ? await ctx.supabase.from("item_plans").select("item_id").in("item_id", upcomingAppts.map((e) => e.id)) : { data: [] };
+  const toPlan = upcomingAppts.filter((e) => !(planned ?? []).some((p) => p.item_id === e.id));
   const todays = events.filter((e) => e.starts_at! < startTomorrow && !alerts.includes(e) && e !== meeting);
 
   // Coming up: next 7 days, one line each.
@@ -71,6 +76,9 @@ export default async function HomePage() {
   const checkinTime = (checkinRes.data?.time ?? "15:00").slice(0, 5);
   const schoolDay = weekday(today) % 6 !== 0;
   const showCheckIn = kids.length > 0 && schoolDay && utcToZoned(now, tz).time >= checkinTime && kids.some((k) => !k.current);
+  // Evening: was home good too? (after 5 PM, until everyone's answered)
+  const home = homeKids(ctx, behavior.systems, behavior.entries, today).filter((k) => !childId || k.id === childId);
+  const showHome = !showCheckIn && home.length > 0 && utcToZoned(now, tz).time >= "17:00" && home.some((k) => k.homeOk === null);
 
   const isEmpty = (docsRes.count ?? 0) === 0 && !tasks.length && !events.length;
   const dateHeader = (d: string) => (d === addDays(today, 1) ? "Tomorrow" : fmt(zonedToUtc(d, "12:00", tz), tz, { weekday: "long", month: "short", day: "numeric" }));
@@ -79,7 +87,7 @@ export default async function HomePage() {
     const d = utcToZoned(r.at, tz).date;
     comingDays.set(d, [...(comingDays.get(d) ?? []), r]);
   }
-  const needCount = urgent.length + alerts.length;
+  const needCount = urgent.length + alerts.length + toPlan.length;
   const status = needCount === 0 ? "You're all caught up." : needCount === 1 ? "One thing needs you." : `${needCount} things need you.`;
   const who = (item: Pick<ItemView, "child_id" | "school_id">) => kidsFor(item, ctx).map((k) => k.first_name).join(" & ");
   const meta = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" · ");
@@ -93,7 +101,7 @@ export default async function HomePage() {
         {!isEmpty && <p className="mt-1 text-[15px] font-semibold text-muted">{status}</p>}
       </div>
 
-      {(urgent.length > 0 || alerts.length > 0) && (
+      {needCount > 0 && (
         <section aria-labelledby="needs" className="rounded-[16px] bg-forest p-2 text-ivory">
           <h2 id="needs" className="flex items-center gap-2 px-3 pt-2 pb-1 text-[13px] font-bold uppercase tracking-[0.08em] text-lime">
             Needs action · {needCount}
@@ -108,6 +116,18 @@ export default async function HomePage() {
                     <span className="block text-[13px] font-medium leading-[18px] text-sage">{meta(who(a), a.starts_at! < startTomorrow ? "Today" : "Tomorrow", !a.all_day && fmtTime(a.starts_at!, tz))}</span>
                   </span>
                   <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-sage" />
+                </Link>
+              </li>
+            ))}
+            {toPlan.map((a) => (
+              <li key={a.id}>
+                <Link href={`/items/${a.id}#plan`} className="flex min-h-14 items-center gap-3 rounded-[12px] px-3 py-2.5 hover:bg-white/5">
+                  <Icon name="calendar" className="h-5 w-5 shrink-0 text-lime" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold leading-[22px]">{a.title}</span>
+                    <span className="block text-[13px] font-medium leading-[18px] text-sage">{meta(who(a), fmt(a.starts_at!, tz, { weekday: "short" }), !a.all_day && fmtTime(a.starts_at!, tz))}</span>
+                  </span>
+                  <span className="shrink-0 rounded-[12px] bg-lime px-3 py-2 text-[14px] font-bold text-ink">Plan</span>
                 </Link>
               </li>
             ))}
@@ -137,11 +157,18 @@ export default async function HomePage() {
         </section>
       )}
 
+      {showHome && (
+        <section aria-labelledby="homecheck" className="rounded-[16px] border border-line bg-surface p-4">
+          <h2 id="homecheck" className="mb-3 text-[20px] font-bold leading-[26px]">How was home tonight?</h2>
+          <HomeCheck kids={home} day={today} />
+        </section>
+      )}
+
       {meeting && (
         <Link href="/meeting" className="flex min-h-14 items-center gap-3 rounded-[16px] border border-line bg-surface px-4 py-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-mist text-forest"><Icon name="heart" className="h-[18px] w-[18px]" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-bold leading-[22px]">Family meeting</span>
+            <span className="block text-[16px] font-bold leading-[22px]">Family Five</span>
             <span className="block text-[13px] font-medium leading-[18px] text-muted">{meta(meeting.starts_at! < startTomorrow ? "Tonight" : "Tomorrow", fmtTime(meeting.starts_at!, tz))}</span>
           </span>
           <span className="shrink-0 text-sm font-bold text-forest">Open deck</span>

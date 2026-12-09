@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { ActionState } from "@/components/forms";
-import { POINT_MAX, POINT_MIN, choiceFor, clampPoints, countPointsMap, normalizeColor, type TrackingSystem } from "@/lib/behavior";
+import { BONUS_MAX, BONUS_MIN, POINT_MAX, POINT_MIN, choiceFor, dayPoints, clampPoints, countPointsMap, normalizeColor, type TrackingSystem } from "@/lib/behavior";
 import { parseTrackingDescription, type ParsedSystem } from "@/lib/behavior-ai";
 import { audit, requireFamily } from "@/lib/server/context";
 import { addDays, isValidDate, isValidTime, todayIn } from "@/lib/time";
@@ -57,32 +57,74 @@ export async function saveTracking(systems: z.infer<typeof SystemSchema>[], desc
   return {};
 }
 
-/** One tap: record a child's day (today by default). */
-export async function logDay(childId: string, value: string, day?: string): Promise<{ error?: string; points?: number }> {
-  const ctx = await requireFamily();
+type Ctx = Awaited<ReturnType<typeof requireFamily>>;
+type DayPatch = { level_key?: string | null; count?: number | null; school_points?: number | null; home_ok?: boolean | null; bonus?: number };
+
+function checkDay(ctx: Ctx, day?: string): string | null {
   const today = todayIn(ctx.family.timezone);
   const d = day ?? today;
-  if (!isValidDate(d) || d > today || d < addDays(today, -400)) return { error: "That date can't be logged." };
+  return isValidDate(d) && d <= today && d >= addDays(today, -400) ? d : null;
+}
+
+/** Merge a change into a child's day and recompute its points (school × home + bonus). */
+async function saveDay(ctx: Ctx, childId: string, day: string, patch: DayPatch): Promise<{ error?: string; points?: number }> {
+  const { data: cur } = await ctx.supabase.from("behavior_entries").select("level_key, count, school_points, home_ok, bonus").eq("family_id", ctx.family.id).eq("child_id", childId).eq("day", day).maybeSingle();
+  const next = { level_key: null, count: null, school_points: null, home_ok: null, bonus: 0, ...(cur ?? {}), ...patch };
+  const empty = next.level_key == null && next.count == null && next.home_ok == null && !next.bonus;
+  if (empty) {
+    await ctx.supabase.from("behavior_entries").delete().eq("family_id", ctx.family.id).eq("child_id", childId).eq("day", day);
+    revalidatePath("/", "layout");
+    return { points: 0 };
+  }
+  const points = dayPoints(next.school_points, next.home_ok, next.bonus);
+  const { error } = await ctx.supabase.from("behavior_entries").upsert(
+    { family_id: ctx.family.id, child_id: childId, day, ...next, points, recorded_by: ctx.userId },
+    { onConflict: "child_id,day" },
+  );
+  if (error) return { error: "Couldn't save. Please try again." };
+  revalidatePath("/", "layout");
+  return { points };
+}
+
+/** One tap: record a child's school day (today by default). */
+export async function logDay(childId: string, value: string, day?: string): Promise<{ error?: string; points?: number }> {
+  const ctx = await requireFamily();
+  const d = checkDay(ctx, day);
+  if (!d) return { error: "That date can't be logged." };
   const { data: sys } = await ctx.supabase.from("tracking_systems").select("*").eq("child_id", childId).eq("family_id", ctx.family.id).maybeSingle();
   if (!sys) return { error: "Set up tracking first." };
   const system = sys as unknown as TrackingSystem;
   const entry = system.kind === "count" ? { level_key: null, count: Number(value) } : { level_key: value, count: null };
   const choice = choiceFor(system, entry);
   if (!choice) return { error: "Unknown choice." };
-  const { error } = await ctx.supabase.from("behavior_entries").upsert(
-    { family_id: ctx.family.id, child_id: childId, day: d, ...entry, points: choice.points, recorded_by: ctx.userId },
-    { onConflict: "child_id,day" },
-  );
-  if (error) return { error: "Couldn't save. Please try again." };
-  revalidatePath("/", "layout");
-  return { points: choice.points };
+  return saveDay(ctx, childId, d, { ...entry, school_points: choice.points });
+}
+
+/** Evening check: was home good too? A rough evening forfeits the day's school points. null clears it. */
+export async function logHome(childId: string, ok: boolean | null, day?: string): Promise<{ error?: string; points?: number }> {
+  const ctx = await requireFamily();
+  const d = checkDay(ctx, day);
+  if (!d) return { error: "That date can't be logged." };
+  if (!ctx.children.some((c) => c.id === childId)) return { error: "Unknown child." };
+  return saveDay(ctx, childId, d, { home_ok: ok });
+}
+
+/** Extra points for going above and beyond (or a take-back). Adds to the day's bonus. */
+export async function addBonus(childId: string, delta: number, day?: string): Promise<{ error?: string; points?: number; bonus?: number }> {
+  const ctx = await requireFamily();
+  const d = checkDay(ctx, day);
+  if (!d) return { error: "That date can't be logged." };
+  if (!ctx.children.some((c) => c.id === childId) || !Number.isInteger(delta) || Math.abs(delta) > 10) return { error: "Unknown change." };
+  const { data: cur } = await ctx.supabase.from("behavior_entries").select("bonus").eq("family_id", ctx.family.id).eq("child_id", childId).eq("day", d).maybeSingle();
+  const bonus = Math.max(BONUS_MIN, Math.min(BONUS_MAX, (cur?.bonus ?? 0) + delta));
+  const r = await saveDay(ctx, childId, d, { bonus });
+  return { ...r, bonus };
 }
 
 export async function clearDay(childId: string, day: string) {
   const ctx = await requireFamily();
   if (!isValidDate(day)) return;
-  await ctx.supabase.from("behavior_entries").delete().eq("family_id", ctx.family.id).eq("child_id", childId).eq("day", day);
-  revalidatePath("/", "layout");
+  await saveDay(ctx, childId, day, { level_key: null, count: null, school_points: null });
 }
 
 /** Edit points per level and the check-in time. */
@@ -104,8 +146,9 @@ export async function saveTrackingSettings(_: ActionState, form: FormData): Prom
   const countPoints = sys.kind === "count" ? Object.fromEntries(Object.entries(current).map(([n, p]) => [n, read(`cpoints.${n}`, p)])) : null;
   await ctx.supabase.from("tracking_systems").update({ check_in_time: time || sys.check_in_time, levels, count_points: countPoints }).eq("id", sys.id);
   // Re-score days already logged so totals match the new values.
-  if (sys.kind === "levels") for (const l of levels) await ctx.supabase.from("behavior_entries").update({ points: l.points }).eq("child_id", childId).eq("level_key", l.key);
-  else for (const [n, p] of Object.entries(countPoints!)) await ctx.supabase.from("behavior_entries").update({ points: p }).eq("child_id", childId).eq("count", Number(n));
+  if (sys.kind === "levels") for (const l of levels) await ctx.supabase.from("behavior_entries").update({ school_points: l.points }).eq("child_id", childId).eq("level_key", l.key);
+  else for (const [n, p] of Object.entries(countPoints!)) await ctx.supabase.from("behavior_entries").update({ school_points: p }).eq("child_id", childId).eq("count", Number(n));
+  await recomputePoints(ctx, childId);
   revalidatePath("/", "layout");
   return { ok: "Saved" };
 }
@@ -170,4 +213,13 @@ export async function saveCheckinTime(form: FormData) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return;
   await ctx.supabase.from("checkin_settings").upsert({ family_id: ctx.family.id, time, enabled, updated_at: new Date().toISOString() });
   revalidatePath("/", "layout");
+}
+
+/** Re-total every day for a child after point values change. */
+async function recomputePoints(ctx: Ctx, childId: string) {
+  const { data } = await ctx.supabase.from("behavior_entries").select("id, school_points, home_ok, bonus, points").eq("family_id", ctx.family.id).eq("child_id", childId);
+  for (const e of data ?? []) {
+    const p = dayPoints(e.school_points, e.home_ok, e.bonus);
+    if (p !== e.points) await ctx.supabase.from("behavior_entries").update({ points: p }).eq("id", e.id);
+  }
 }

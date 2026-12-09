@@ -6,6 +6,7 @@ import { ExtractionError, extract, type ExtractFile } from "@/lib/pipeline/extra
 import { autoApply } from "@/lib/pipeline/auto";
 import { findDuplicate, type Comparable } from "@/lib/pipeline/dedupe";
 import { normalizeItems } from "@/lib/pipeline/normalize";
+import { pushToFamily } from "@/lib/server/push";
 import { addDays, fmt, utcToZoned, zonedToUtc } from "@/lib/time";
 import type { Channel } from "@/lib/types";
 
@@ -166,8 +167,8 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
   if (drafts.length) {
     let q = db.from("items").select("id, kind, category, title, starts_at, ends_at, due_at, child_id, school_id").eq("family_id", doc.family_id).limit(500);
     if (dates.length) {
-      const min = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a < b ? a : b)), tz).date, -1), null, tz);
-      const max = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a > b ? a : b)), tz).date, 2), null, tz);
+      const min = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a < b ? a : b)), tz).date, -8), null, tz);
+      const max = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a > b ? a : b)), tz).date, 9), null, tz);
       q = q.or(`and(starts_at.gte.${min},starts_at.lt.${max}),and(due_at.gte.${min},due_at.lt.${max}),and(starts_at.is.null,due_at.is.null)`);
     } else q = q.is("starts_at", null).is("due_at", null);
     existing = (await q).data ?? [];
@@ -194,6 +195,15 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
     .eq("id", doc.id);
   // Add everything straight away; only exceptions wait for a parent.
   const auto = rows.length ? await autoApply(db, doc.family_id, [doc.id]) : null;
+  // New appointment → ask who's going and who has the other kids.
+  for (const a of auto?.appointments ?? []) {
+    await pushToFamily(db, doc.family_id, {
+      title: "New appointment",
+      body: `${a.title}${a.starts_at ? ` · ${fmt(a.starts_at, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}. Who's going?`,
+      url: `/items/${a.id}#plan`,
+      tag: `appt-${a.id}`,
+    }).catch(() => 0);
+  }
   if (auto && !auto.exceptions) status = "done";
   return { status, candidates: rows.length, ...(auto ?? {}) };
 }

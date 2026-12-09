@@ -9,7 +9,7 @@ import { z } from "zod";
 export const ITEM_KINDS = ["event", "task", "announcement"] as const;
 export const ITEM_CATEGORIES = [
   "general", "closure", "early_dismissal", "supplies", "permission_form",
-  "payment", "lunch", "teacher_request", "activity", "reminder",
+  "payment", "lunch", "teacher_request", "activity", "reminder", "appointment",
 ] as const;
 
 export const ExtractedItemSchema = z.object({
@@ -29,6 +29,9 @@ export const ExtractedItemSchema = z.object({
   evidence: z.string().describe("Short verbatim quote from the source that supports this item"),
   confidence: z.enum(["high", "medium", "low"]),
   uncertainty: z.string().nullable().describe("If anything is unclear or missing, a short note for the parent; else null"),
+  confirmed: z.boolean().describe("True when this family has BOOKED or REGISTERED this (a sign-up confirmation, a booked slot, an appointment confirmation or reminder of one). Requests to sign up are false."),
+  other_group: z.boolean().describe("True when the item is only for grades, classes, teams or groups that none of the roster children are in (e.g. '4th & 5th grade shopping day' when the children are in 1st grade and Pre-K)."),
+  prep_days: z.number().int().nullable().describe("Tasks only: how many days before the deadline a busy parent should start (buy a gift card or supplies: 3–5; send something already at home, sign a form: 1–2). Null for events."),
   needs_parent: z.boolean().describe("True ONLY if a parent must decide before this goes on the family's calendar: it may not apply to this family (e.g. optional clubs or teams the child may not be in), or key facts conflict. Missing details (no price, no deadline, see link) are NOT a reason."),
 });
 

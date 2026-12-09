@@ -5,10 +5,11 @@
  */
 import { addDays, daysBetween, isValidDate, isValidTime, zonedToUtc } from "@/lib/time";
 import type { ExtractedItem } from "@/lib/pipeline/schema";
+import { isOtherGrades, startAtFor } from "@/lib/pipeline/smart";
 
 export interface Roster {
   timezone: string;
-  children: { id: string; first_name: string; school_id: string | null; aliases: string[] }[];
+  children: { id: string; first_name: string; school_id: string | null; aliases: string[]; grade?: string | null }[];
   schools: { id: string; name: string }[];
 }
 
@@ -29,6 +30,8 @@ export interface CandidateDraft {
   ends_at: string | null;
   all_day: boolean;
   due_at: string | null;
+  start_at: string | null;
+  confirmed: boolean;
   location: string | null;
   amount_cents: number | null;
   evidence: string | null;
@@ -46,6 +49,8 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
     const reasons: string[] = [];
     const title = clip(it.title, 200);
     if (!title) continue;
+    // Only for grades/classes none of our kids are in → not this family's business.
+    if (it.other_group || isOtherGrades(title, roster.children.map((c) => c.grade ?? null))) continue;
 
     // ---- who
     let childId: string | null = null;
@@ -127,7 +132,7 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
 
     out.push({
       kind,
-      category: it.category,
+      category: kind === "event" && it.confirmed && it.category === "general" ? "appointment" : it.category,
       title,
       details: clip([it.details, note].filter(Boolean).join("\n\n") || null, 4000),
       child_id: childId,
@@ -136,6 +141,8 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
       ends_at: endsAt,
       all_day: allDay,
       due_at: dueAt,
+      start_at: kind === "task" ? startAtFor(dueAt, it.prep_days, it.category) : null,
+      confirmed: kind === "event" && it.confirmed === true,
       location: clip(it.location, 200),
       amount_cents: amount,
       evidence: clip(it.evidence, 600),

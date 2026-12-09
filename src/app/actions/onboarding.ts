@@ -1,5 +1,6 @@
 "use server";
 
+import { isSandboxEmail } from "@/lib/sandbox";
 import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -121,6 +122,8 @@ export async function applyOnboarding(plan: OnboardingPlan): Promise<{ error?: s
 
   const { data: familyId, error } = await supabase.rpc("create_family", { p_name: p.familyName, p_timezone: tz, p_display_name: p.me });
   if (error || !familyId) return { error: error?.message.includes("already") ? "You already belong to a family." : "Couldn't create your family. Please try again." };
+
+  if (isSandboxEmail(user.email)) await createAdminClient().from("families").update({ sandbox: true }).eq("id", familyId);
 
   // Schools
   const schoolIds = new Map<string, string>();

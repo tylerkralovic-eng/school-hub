@@ -16,10 +16,10 @@ export interface IcsItem {
   childName: string | null;
 }
 
-function esc(s: string) {
+export function esc(s: string) {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
-function fold(line: string) {
+export function fold(line: string) {
   const out: string[] = [];
   let rest = line;
   while (Buffer.byteLength(rest) > 74) {
@@ -31,7 +31,7 @@ function fold(line: string) {
   out.push(rest);
   return out.join("\r\n");
 }
-const utc = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export const utc = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const dateOnly = (d: string) => d.replace(/-/g, "");
 
 export function buildIcs(familyName: string, tz: string, items: IcsItem[], host: string): string {

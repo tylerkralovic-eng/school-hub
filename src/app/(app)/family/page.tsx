@@ -48,7 +48,7 @@ export default async function FamilyPage() {
         <SectionHeader title="Routines" />
         <Card className="divide-y divide-line">
           <Row href="/points" icon="star" label="Points & prizes" />
-          <Row href="/meeting" icon="heart" label="Family meeting" />
+          <Row href="/meeting" icon="heart" label="Family Five" />
           <Row href="/tasks" icon="task" label="To-do list" meta={openTasks ? `${openTasks} open` : undefined} />
         </Card>
       </section>

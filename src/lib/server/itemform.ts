@@ -29,5 +29,6 @@ export function toFormValues(item: Item, tz: string): ItemFormValues {
     endTime: e && !item.all_day ? e.time : "",
     location: item.location ?? "",
     assigneeId: item.assignee_id ?? "",
+    repeat: item.repeat ?? "",
   };
 }

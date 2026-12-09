@@ -9,7 +9,7 @@ import { addDays, fmt, fmtTime, todayIn, utcToZoned, zonedToUtc } from "@/lib/ti
 
 export const metadata = { title: "Calendar · Involved" };
 
-interface Entry { key: string; day: string; type: "event" | "deadline"; item: ItemView }
+interface Entry { key: string; day: string; type: "event" | "deadline"; item: ItemView; listed: boolean; through: string | null }
 
 function monthBounds(ym: string) {
   const [y, m] = ym.split("-").map(Number);
@@ -39,17 +39,20 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const { data } = await q;
   const items = (data ?? []) as ItemView[];
 
-  // Expand into per-day entries (multi-day events appear on each day).
+  const agendaStart = ym === today.slice(0, 7) ? today : first;
+  // Expand into per-day entries.
   const entries: Entry[] = [];
   for (const it of items) {
     if (it.starts_at) {
       const s = utcToZoned(it.starts_at, tz).date;
       const e = it.ends_at ? utcToZoned(it.ends_at, tz).date : s;
+      // Multi-day events: a dot on every day, but listed once (on the first day you can see), "through Fri".
+      const listDay = s > agendaStart ? s : agendaStart;
       for (let d = s, n = 0; d <= e && n < 62; d = addDays(d, 1), n++) {
-        if (d >= first && d < next) entries.push({ key: `${it.id}:${d}`, day: d, type: "event", item: it });
+        if (d >= first && d < next) entries.push({ key: `${it.id}:${d}`, day: d, type: "event", item: it, listed: s === e || d === listDay, through: s === e ? null : e });
       }
     }
-    if (it.kind === "task" && it.due_at) entries.push({ key: `${it.id}:due`, day: utcToZoned(it.due_at, tz).date, type: "deadline", item: it });
+    if (it.kind === "task" && it.due_at) entries.push({ key: `${it.id}:due`, day: utcToZoned(it.due_at, tz).date, type: "deadline", item: it, listed: true, through: null });
   }
   entries.sort((a, b) => a.day.localeCompare(b.day) || (a.item.all_day === b.item.all_day ? (a.item.starts_at ?? a.item.due_at ?? "").localeCompare(b.item.starts_at ?? b.item.due_at ?? "") : a.item.all_day ? -1 : 1));
   const byDay = new Map<string, Entry[]>();
@@ -64,7 +67,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
   const nxt = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
   const monthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-  const agendaDays = [...byDay.keys()].filter((d) => ym !== today.slice(0, 7) || d >= today);
+  const agendaDays = [...byDay.keys()].filter((d) => (ym !== today.slice(0, 7) || d >= today) && byDay.get(d)!.some((e) => e.listed));
 
   const dotColor = (it: ItemView) => {
     const c = ctx.children.find((k) => k.id === it.child_id);
@@ -74,7 +77,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-5 pb-4">
-      <PageTitle title="Calendar" action={<Link href="/items/new?kind=event" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}><Icon name="plus" className="h-4 w-4" />Event</Link>} />
+      <PageTitle title="Calendar" action={<div className="flex gap-2"><Link href="/items/new?kind=event&appointment=1" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`}><Icon name="plus" className="h-4 w-4" />Appointment</Link><Link href="/items/new?kind=event" className={`${buttonClass.secondary} !px-3 !py-2 text-sm`} aria-label="Add event"><Icon name="plus" className="h-4 w-4" />Event</Link></div>} />
       {sp.added && <Notice tone="ok">Saved to your calendar.</Notice>}
 
       <Card className="p-3">
@@ -119,14 +122,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">{fmt(zonedToUtc(d, "12:00", tz), tz, { month: "short", day: "numeric" })}</span>
             </h3>
             <Card className="divide-y divide-line">
-              {byDay.get(d)!.map((e) => {
+              {byDay.get(d)!.filter((e) => e.listed).map((e) => {
                 const it = e.item;
                 const done = e.type === "deadline" && it.completed_at;
                 const deadline = e.type === "deadline";
                 return (
                   <Link key={e.key} href={`/items/${it.id}?back=${encodeURIComponent(`/calendar?month=${ym}`)}`} className={`flex gap-3 px-4 py-3 ${done ? "opacity-50" : ""}`}>
                     <div className="w-16 shrink-0 pt-0.5 text-right">
-                      <div className="text-sm font-semibold text-slate-800">{deadline ? (utcToZoned(it.due_at!, tz).time === "23:59" ? "" : fmtTime(it.due_at!, tz)) : it.all_day ? "All day" : fmtTime(it.starts_at!, tz)}</div>
+                      <div className="text-sm font-semibold text-slate-800">{deadline ? (utcToZoned(it.due_at!, tz).time === "23:59" ? "" : fmtTime(it.due_at!, tz)) : e.through ? `Thru ${fmt(zonedToUtc(e.through, "12:00", tz), tz, { weekday: "short" })}` : it.all_day ? "All day" : fmtTime(it.starts_at!, tz)}</div>
                       <div className={`mt-0.5 text-[11px] font-semibold uppercase ${deadline ? "text-rose-600" : it.category === "closure" ? "text-rose-600" : "text-sky-600"}`}>{deadline ? (done ? "Done" : "Due") : it.category === "closure" ? "Closed" : it.category === "early_dismissal" ? "Early out" : "Event"}</div>
                     </div>
                     <div className={`w-1 shrink-0 rounded-full ${deadline || it.category === "closure" ? "bg-rose-500" : "bg-sky-500"}`} />

@@ -13,6 +13,7 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
     <div className="space-y-6 pb-6">
       <PageTitle title="Your data" subtitle="Your family owns its data. Export or delete it any time." />
       {error === "confirm" && <Notice tone="error">Type your family name exactly to confirm.</Notice>}
+      {error === "sandbox" && <Notice tone="error">Only test families can be reset. Your real family is safe.</Notice>}
       {error === "owner" && <Notice tone="error">You own this family and others are members. Remove them or delete the family first.</Notice>}
       <section>
         <SectionHeader title="Export" />
@@ -22,9 +23,15 @@ export default async function DataPage({ searchParams }: { searchParams: Promise
         </Card>
       </section>
       <section>
+        <SectionHeader title="Test setup safely" />
+        <Card className="p-4 text-sm text-slate-600">
+          <p>Want to try setup from scratch without touching {ctx.family.name}? In a private browser window, sign up with a plus-address like <b>you+test1@gmail.com</b> — mail still lands in your inbox. That makes a separate test family with a blue banner and a one-tap <b>Reset</b>. This family stays exactly as it is.</p>
+        </Card>
+      </section>
+      <section>
         <SectionHeader title="Delete" />
         <Card className="space-y-4 p-4 text-sm text-slate-600">
-          <p>Delete individual items, documents or connections from their own screens. Deleting an original document keeps the events and tasks you approved from it.</p>
+          <p>Delete individual items, documents or connections from their own screens. Deleting an original document also removes the events and tasks only it added, unless you choose to keep them.</p>
           {owner ? (
             <form action={deleteFamily} className="space-y-2 border-t border-slate-100 pt-4">
               <p className="font-semibold text-rose-700">Delete the entire family workspace</p>

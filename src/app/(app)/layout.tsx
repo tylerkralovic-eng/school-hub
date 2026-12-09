@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { resetSandbox } from "@/app/actions/data";
+import { ConfirmButton } from "@/components/ActionForm";
 import { BottomNav, TopNav } from "@/components/AppNav";
 import { ChildFilterBar } from "@/components/ChildFilterBar";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -22,6 +24,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {features.aiIsStub() && (
         <div role="note" className="sticky top-0 z-40 truncate bg-amber-400 px-4 py-1.5 text-center text-xs font-semibold text-amber-950">
           TEST MODE · AI extraction is a stub — not reading your documents
+        </div>
+      )}
+      {ctx.family.sandbox && (
+        <div role="note" className="sticky top-0 z-40 flex items-center justify-center gap-3 bg-sky-600 px-4 py-1.5 text-xs font-semibold text-white">
+          <span className="truncate">TEST FAMILY · separate from your real family</span>
+          {ctx.me.role === "owner" && (
+            <form action={resetSandbox}>
+              <ConfirmButton message="Wipe this test family and run setup again?" className="rounded-full bg-white/20 px-2.5 py-0.5 font-bold">Reset</ConfirmButton>
+            </form>
+          )}
         </div>
       )}
       <div className="mx-auto max-w-2xl pb-28 md:pb-12">

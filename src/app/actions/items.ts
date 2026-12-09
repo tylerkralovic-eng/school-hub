@@ -5,21 +5,35 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { ActionState } from "@/components/forms";
 import { audit, requireFamily } from "@/lib/server/context";
-import { isValidDate, isValidTime, zonedToUtc } from "@/lib/time";
+import { nextOccurrence, REPEATS, type Repeat } from "@/lib/tasks";
+import { isValidDate, isValidTime, utcToZoned, zonedToUtc } from "@/lib/time";
+import { startAtFor } from "@/lib/pipeline/smart";
 
 export async function toggleTask(itemId: string, done: boolean) {
   const ctx = await requireFamily();
+  const { data: before } = await ctx.supabase.from("items").select("*").eq("id", itemId).eq("family_id", ctx.family.id).maybeSingle();
   await ctx.supabase
     .from("items")
     .update(done ? { completed_at: new Date().toISOString(), completed_by: ctx.userId } : { completed_at: null, completed_by: null })
     .eq("id", itemId)
     .eq("family_id", ctx.family.id);
+  // Repeating to-do: checking it off puts the next one on the list.
+  if (done && before && !before.completed_at && before.repeat && before.due_at) {
+    const tz = ctx.family.timezone;
+    const due = utcToZoned(before.due_at, tz);
+    const nextDate = nextOccurrence(due.date, before.repeat as Repeat);
+    const nextDue = zonedToUtc(nextDate, due.time, tz);
+    const lead = before.start_at ? new Date(before.due_at).getTime() - new Date(before.start_at).getTime() : 0;
+    const { id: _id, created_at: _c, updated_at: _u, completed_at: _ca, completed_by: _cb, ...rest } = before;
+    void _id; void _c; void _u; void _ca; void _cb;
+    await ctx.supabase.from("items").insert({ ...rest, due_at: nextDue, start_at: lead ? new Date(new Date(nextDue).getTime() - lead).toISOString() : null, created_by: ctx.userId });
+  }
   revalidatePath("/", "layout");
 }
 
 const itemSchema = z.object({
   kind: z.enum(["event", "task", "announcement"]),
-  category: z.enum(["general", "closure", "early_dismissal", "supplies", "permission_form", "payment", "lunch", "teacher_request", "activity", "reminder"]),
+  category: z.enum(["general", "closure", "early_dismissal", "supplies", "permission_form", "payment", "lunch", "teacher_request", "activity", "reminder", "appointment"]),
   title: z.string().trim().min(1, "Add a title").max(200),
   details: z.string().trim().max(4000).optional(),
   childId: z.string().optional(),
@@ -29,12 +43,13 @@ const itemSchema = z.object({
   endTime: z.string().optional(),
   location: z.string().trim().max(200).optional(),
   assigneeId: z.string().optional(),
+  repeat: z.enum(REPEATS).or(z.literal("")).optional(),
 });
 
 /** Create or update an item by hand (events, tasks, notices). */
 export async function saveItem(_: ActionState, form: FormData): Promise<ActionState> {
   const ctx = await requireFamily();
-  const raw = Object.fromEntries(["kind", "category", "title", "details", "childId", "date", "time", "endDate", "endTime", "location", "assigneeId"].map((k) => [k, (form.get(k) as string | null) ?? undefined]));
+  const raw = Object.fromEntries(["kind", "category", "title", "details", "childId", "date", "time", "endDate", "endTime", "location", "assigneeId", "repeat"].map((k) => [k, (form.get(k) as string | null) ?? undefined]));
   const parsed = itemSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const d = parsed.data;
@@ -80,6 +95,8 @@ export async function saveItem(_: ActionState, form: FormData): Promise<ActionSt
     due_at: dueAt,
     location: d.location || null,
     assignee_id: assignee,
+    start_at: d.kind === "task" ? startAtFor(dueAt, null, d.category) : null,
+    repeat: d.kind === "task" && d.repeat && dueAt ? d.repeat : null,
   };
 
   const id = form.get("id");
@@ -90,6 +107,10 @@ export async function saveItem(_: ActionState, form: FormData): Promise<ActionSt
   } else {
     const { data, error } = await ctx.supabase.from("items").insert({ ...row, family_id: ctx.family.id, created_by: ctx.userId }).select("id").single();
     if (error || !data) return { error: "Could not save." };
+    if (d.category === "appointment") {
+      revalidatePath("/", "layout");
+      redirect(`/items/${data.id}#plan`);
+    }
   }
   revalidatePath("/", "layout");
   const back = String(form.get("back") ?? "");

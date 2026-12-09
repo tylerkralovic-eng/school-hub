@@ -5,11 +5,11 @@ import { requireFamily } from "@/lib/server/context";
 import { getMeetingSettings } from "@/lib/server/meeting";
 import { todayIn } from "@/lib/time";
 
-/** One recurring event for the weekly family meeting — to add to a work or personal calendar. */
+/** One recurring event for the weekly Family Five — to add to a work or personal calendar. */
 export async function GET() {
   const ctx = await requireFamily();
   const settings = await getMeetingSettings(ctx.supabase, ctx.family.id);
-  if (!settings) return new NextResponse("Family meeting isn't set up", { status: 404 });
+  if (!settings) return new NextResponse("Family Five isn't set up", { status: 404 });
   const base = env.appUrl();
   const body = meetingIcs({
     familyId: ctx.family.id,

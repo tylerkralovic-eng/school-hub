@@ -19,7 +19,7 @@ describe("family meeting schedule", () => {
     expect(ics).toContain("RRULE:FREQ=WEEKLY;BYDAY=SU");
     expect(ics).toContain("DTSTART;TZID=America/Chicago:20261129T190000");
     expect(ics).toContain("DTEND;TZID=America/Chicago:20261129T193000");
-    expect(ics).toContain("SUMMARY:Smith\\, Family family meeting");
+    expect(ics).toContain("SUMMARY:Smith\\, Family Family Five");
   });
 });
 

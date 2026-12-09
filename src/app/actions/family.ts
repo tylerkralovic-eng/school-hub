@@ -1,5 +1,7 @@
 "use server";
 
+import { isSandboxEmail } from "@/lib/sandbox";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -54,6 +56,8 @@ export async function completeOnboarding(_: ActionState, form: FormData): Promis
     p_display_name: parsed.data.displayName,
   });
   if (error || !familyId) return { error: error?.message.includes("already") ? "You already belong to a family." : "Could not create your family. Please try again." };
+
+  if (isSandboxEmail(user.email)) await createAdminClient().from("families").update({ sandbox: true }).eq("id", familyId);
 
   const schoolIds = new Map<string, string>();
   for (const c of parsed.data.children) {
@@ -175,9 +179,11 @@ export async function updateProfile(_: ActionState, form: FormData): Promise<Act
   const ctx = await requireFamily();
   const parsed = name(60, "Name").safeParse(form.get("display_name"));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const work = String(form.get("work_email") ?? "").trim().toLowerCase();
+  if (work && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(work)) return { error: "Check your work email." };
   const { error } = await ctx.supabase
     .from("family_members")
-    .update({ display_name: parsed.data, digest_enabled: form.get("digest") === "on" })
+    .update({ display_name: parsed.data, digest_enabled: form.get("digest") === "on", work_email: work || null })
     .eq("family_id", ctx.family.id)
     .eq("user_id", ctx.userId);
   if (error) return { error: "Could not save." };

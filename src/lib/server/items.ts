@@ -48,3 +48,13 @@ export function inboxLink(doc: { channel: string; origin_ref: string | null; ori
   if (!myEmails.includes(doc.origin_account.toLowerCase())) return null;
   return `https://mail.google.com/mail/u/${encodeURIComponent(doc.origin_account)}/#all/${encodeURIComponent(doc.origin_ref.slice(6))}`;
 }
+
+/** Items whose only source is this document (they'd be orphaned if it's deleted). */
+export async function itemsOnlyFrom(db: FamilyContext["supabase"], familyId: string, documentId: string): Promise<string[]> {
+  const { data: mine } = await db.from("item_sources").select("item_id").eq("document_id", documentId).eq("family_id", familyId);
+  const ids = (mine ?? []).map((r) => r.item_id);
+  if (!ids.length) return [];
+  const { data: all } = await db.from("item_sources").select("item_id, document_id").in("item_id", ids);
+  const others = new Set((all ?? []).filter((r) => r.document_id !== documentId).map((r) => r.item_id));
+  return ids.filter((i) => !others.has(i));
+}

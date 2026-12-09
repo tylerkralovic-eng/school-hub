@@ -3,7 +3,7 @@ import { BASE, assert, done, isSchoolDay, launch, onboard, signUp, step, uid } f
 const SHOTS = process.env.SHOTS ?? "/tmp";
 const { browser, newPhone } = await launch();
 const p = await newPhone();
-console.log("Family meeting deck");
+console.log("Family Five deck");
 
 await step("family with points tracking", async () => {
   await signUp(p, `mtg-${uid()}@e2e.local`);
@@ -31,13 +31,13 @@ await step("one tap logs both kids (pick-up check-in)", async () => {
 });
 
 await step("Points tab opens the meeting deck", async () => {
-  await p.getByRole("link", { name: "Family meeting" }).click();
+  await p.getByRole("link", { name: "Family Five" }).click();
   await p.waitForURL("**/meeting");
-  await p.getByRole("region", { name: "Welcome" }).waitFor();
-  for (const s of ["Everley's week", "Adler's week", "Points and prizes", "Next week", "Coming up", "Value of the week", "Wrap-up"])
+  await p.getByRole("region", { name: "Wins" }).waitFor();
+  for (const s of ["Wins", "Prizes", "This week", "Value of the week", "One fun thing"])
     assert(await p.getByRole("region", { name: s }).isVisible(), `missing slide ${s}`);
-  if (isSchoolDay()) assert(await p.getByRole("region", { name: "Everley's week" }).getByText("White", { exact: true }).isVisible(), "today's one-tap check-in missing from the deck");
-  assert(await p.getByRole("region", { name: "Points and prizes" }).getByText("Pick Friday's movie").isVisible(), "prize missing");
+  if (isSchoolDay()) assert(await p.getByRole("region", { name: "Wins" }).getByRole("img", { name: "White" }).first().isVisible(), "today's one-tap check-in missing from the deck");
+  assert(await p.getByRole("region", { name: "Prizes" }).getByText("Pick Friday's movie").isVisible(), "prize missing");
 });
 
 await step("turn on weekly Sunday 7pm meetings → on the calendar", async () => {
@@ -48,7 +48,7 @@ await step("turn on weekly Sunday 7pm meetings → on the calendar", async () =>
   const ics = await res.text();
   assert(res.ok() && ics.includes("RRULE:FREQ=WEEKLY;BYDAY=SU") && ics.includes("T190000"), "ics wrong");
   await p.goto(BASE + "/calendar");
-  await p.getByText("Family meeting").first().waitFor();
+  await p.getByText("Family Five").first().waitFor();
 });
 
 await step("swap the value of the week", async () => {
@@ -60,9 +60,9 @@ await step("swap the value of the week", async () => {
 
 await step("present mode: one slide at a time, arrows, done", async () => {
   await p.getByRole("button", { name: "Present", exact: true }).click();
-  await p.getByRole("dialog", { name: /Slide 1 of 8: Welcome/ }).waitFor();
+  await p.getByRole("dialog", { name: /Slide 1 of 5: Wins/ }).waitFor();
   await p.keyboard.press("ArrowRight");
-  await p.getByRole("dialog", { name: /Slide 2 of 8/ }).waitFor();
+  await p.getByRole("dialog", { name: /Slide 2 of 5/ }).waitFor();
   await p.getByRole("button", { name: "Done" }).click();
   assert(!(await p.getByRole("dialog").count()), "present mode didn't close");
 });
@@ -72,7 +72,7 @@ await step("save as PDF: one landscape page per slide", async () => {
   const pdf = await p.pdf({ preferCSSPageSize: true, printBackground: true });
   if (process.env.SHOTS) (await import("node:fs")).writeFileSync(SHOTS + "/meeting-deck.pdf", pdf);
   const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
-  assert(pages === 8, `expected 8 pages, got ${pages}`);
+  assert(pages === 5, `expected 5 pages, got ${pages}`);
   await p.emulateMedia({ media: "screen" });
 });
 

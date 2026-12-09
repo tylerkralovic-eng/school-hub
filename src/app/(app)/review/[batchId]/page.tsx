@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteDocument, retryDocument } from "@/app/actions/ingest";
+import { ConfirmButton } from "@/components/ActionForm";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Icon } from "@/components/Icon";
 import { ReviewForm } from "@/components/ReviewForm";
@@ -82,7 +83,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
               <form action={deleteDocument}>
                 <input type="hidden" name="id" value={d.id} />
                 <input type="hidden" name="back" value="/add" />
-                <button className="font-medium text-slate-500">Delete</button>
+                <ConfirmButton message="Delete this original and the things it added?" className="font-medium text-slate-500">Delete</ConfirmButton>
               </form>
             </div>
           </Card>

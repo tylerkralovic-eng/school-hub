@@ -15,7 +15,7 @@ export async function loadBehavior(ctx: FamilyContext, daysBack = 70) {
   const today = todayIn(ctx.family.timezone);
   const [sys, ent, rew] = await Promise.all([
     ctx.supabase.from("tracking_systems").select("*").eq("family_id", ctx.family.id),
-    ctx.supabase.from("behavior_entries").select("child_id, day, level_key, count, points, note").eq("family_id", ctx.family.id).gte("day", addDays(today, -daysBack)).order("day"),
+    ctx.supabase.from("behavior_entries").select("child_id, day, level_key, count, points, note, school_points, home_ok, bonus").eq("family_id", ctx.family.id).gte("day", addDays(today, -daysBack)).order("day"),
     ctx.supabase.from("rewards").select("*").eq("family_id", ctx.family.id).is("claimed_at", null).order("created_at"),
   ]);
   const systems = (sys.data ?? []) as unknown as (TrackingSystem & { id: string })[];
