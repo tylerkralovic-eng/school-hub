@@ -95,6 +95,8 @@ export function topicSimilarity(a: string, b: string): number {
  */
 export function appointmentsOnly<T extends { kind: string; category: string; confirmed: boolean; starts_at: string | null; details: string | null; evidence: string | null }>(items: T[]): T[] {
   return items
-    .filter((d) => d.kind === "event" && d.starts_at && (d.category === "appointment" || d.confirmed))
-    .map((d) => ({ ...d, category: "appointment", details: null, evidence: null }));
+    // The AI already decided it's a family booking; a dated event is enough. (Requiring
+    // category "appointment" or confirmed dropped real bookings it labeled "general".)
+    .filter((d) => d.kind === "event" && d.starts_at)
+    .map((d) => ({ ...d, category: "appointment", confirmed: true, details: null, evidence: null }));
 }

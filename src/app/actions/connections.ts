@@ -60,10 +60,14 @@ export async function setAppointmentScan(form: FormData) {
   const on = form.get("on") === "1";
   const { data: conn } = await ctx.supabase.from("gmail_connections").select("*").eq("id", id).eq("family_id", ctx.family.id).maybeSingle();
   if (!conn || conn.user_id !== ctx.userId) return;
-  await ctx.supabase.from("gmail_connections").update({ scan_appointments: on }).eq("id", id);
+  // No member UPDATE policy on gmail_connections (tokens live there), so write with the
+  // service client now that ownership is checked. The user client silently changed 0 rows.
+  const db = createAdminClient();
+  const { error } = await db.from("gmail_connections").update({ scan_appointments: on }).eq("id", id).eq("user_id", ctx.userId);
+  if (error) throw new Error("Couldn't change the appointment setting. Try again.");
   await audit(ctx, on ? "gmail.appointments_on" : "gmail.appointments_off", id);
-  // Look right away (bypasses the 2-minute limit once).
-  if (on) await syncConnection(createAdminClient(), { ...conn, scan_appointments: true, last_sync_at: null });
+  // First look goes back 60 days, even on a mailbox that already syncs weekly.
+  if (on) await syncConnection(db, { ...conn, scan_appointments: true, last_sync_at: null }, undefined, { apptDays: 60 });
   revalidatePath("/", "layout");
 }
 

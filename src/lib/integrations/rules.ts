@@ -39,11 +39,11 @@ export function gmailQuery(rules: Rule[], newerThanDays: number): string | null 
 /** Marks documents found by the appointment search (source_documents.platform_key). */
 export const APPOINTMENT_SCAN = "appointment_scan";
 
-const BOOKING_SENDERS = ["zocdoc.com", "mychart", "calendly.com", "acuityscheduling.com", "solutionreach.com", "lighthouse360.com", "nexhealth.com", "localmed.com", "weavehelp.com", "mindbodyonline.com", "vagaro.com", "squareup.com", "signupgenius.com", "healow.com", "phreesia.com"];
+const BOOKING_SENDERS = ["zocdoc.com", "mychart", "calendly.com", "acuityscheduling.com", "solutionreach.com", "lighthouse360.com", "nexhealth.com", "localmed.com", "weavehelp.com", "mindbodyonline.com", "vagaro.com", "squareup.com", "signupgenius.com", "healow.com", "phreesia.com", "phorest.me", "flexdental.co", "booker.com", "glossgenius.com", "schedulicity.com", "styleseat.com", "fresha.com", "joinblvd.com", "jane.app", "simplepractice.com", "patientpop.com", "doctolib", "opencare.com", "setmore.com", "appointy.com"];
 
 /** Gmail search for booking confirmations and reminders — not the whole inbox. */
 export function appointmentQuery(newerThanDays: number): string {
-  const subjects = ["appointment", "appt", "\"your visit\"", "\"upcoming visit\"", "\"is confirmed\"", "\"booking confirmed\"", "\"has been scheduled\"", "\"you're scheduled\"", "\"you are scheduled\"", "\"see you on\""];
+  const subjects = ["appointment", "appt", "\"your visit\"", "\"upcoming visit\"", "\"is confirmed\"", "\"booking confirmed\"", "\"has been scheduled\"", "\"you're scheduled\"", "\"you are scheduled\"", "\"see you on\"", "booking", "booked", "reservation", "\"appointment reminder\"", "\"reminder from\"", "\"confirm your\"", "\"confirmed for\""];
   return `newer_than:${newerThanDays}d -in:chats -category:promotions -category:social (subject:(${subjects.join(" OR ")}) OR from:(${BOOKING_SENDERS.join(" OR ")}))`;
 }
 

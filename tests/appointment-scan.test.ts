@@ -8,6 +8,9 @@ describe("appointment scan", () => {
     expect(q).toContain("newer_than:7d");
     expect(q).toContain("-category:promotions");
     expect(q).toContain("subject:(appointment");
+    expect(appointmentQuery(60)).toContain("newer_than:60d");
+    expect(q).toContain("booking");
+    expect(q).toContain("phorest.me");
   });
   it("passes real bookings", () => {
     expect(looksLikeAppointment({ subject: "Appointment reminder", text: "Adler has a cleaning on Tue Dec 15 at 3:30 PM with Dr. Lee." })).toBe(true);
@@ -25,8 +28,11 @@ describe("appointment scan", () => {
       { ...base, kind: "event", category: "general", confirmed: true },
       { ...base, kind: "task", category: "payment" },
       { ...base, kind: "event", category: "appointment", starts_at: null },
+      // A salon booking the AI labeled "general", not confirmed: still a booking.
+      { ...base, kind: "event", category: "general", confirmed: false },
     ]);
-    expect(out).toHaveLength(2);
+    expect(out).toHaveLength(3);
+    expect(out.every((d) => d.confirmed)).toBe(true);
     expect(out.every((d) => d.details === null && d.evidence === null && d.category === "appointment")).toBe(true);
   });
 });
