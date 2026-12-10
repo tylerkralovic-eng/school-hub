@@ -13,7 +13,8 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "typecheck": "tsc --noEmit",
-    "db:setup-sql": "for f in supabase/migrations/*.sql; do cat \"$f\"; echo; done > supabase/setup.sql"
+    "db:setup-sql": "for f in supabase/migrations/*.sql; do cat \"$f\"; echo; done > supabase/setup.sql",
+    "cost-test": "tsx --conditions=react-server scripts/cost-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
@@ -39,6 +40,7 @@
     "eslint-config-next": "15.5.29",
     "supabase": "^3.1.0",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }

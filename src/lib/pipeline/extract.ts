@@ -26,7 +26,14 @@ export interface ExtractInput {
   hint?: { childName?: string | null; schoolName?: string | null };
   /** "appointments": found by the family's opt-in appointment search, not from a school. */
   focus?: "appointments";
+  /** Override the model (cost tests). Defaults to AI_MODEL. */
+  model?: string;
+  /** Called with the token usage of each request (cost tracking). */
+  onUsage?: (u: { model: string; input: number; output: number; cacheWrite: number; cacheRead: number }) => void;
 }
+
+// Models that accept server-side refusal fallbacks.
+const FALLBACK_MODELS = new Set(["claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5", "claude-fable-5-1", "claude-fable-5-2"]);
 
 const APPOINTMENT_FOCUS = `This email was found by the family's appointment search, not sent by a school. Return ONLY appointments or bookings for someone in this family (doctor, dentist, orthodontist, eye exam, therapy, haircut, lessons, sports tryouts or evaluations, a conference slot). Each is one event with category appointment and confirmed true when the time is booked. Title it with the kind of visit and who, e.g. "Dentist – Adler" or "Checkup – Morgan". Put NO diagnoses, test results, medications, symptoms or reasons for the visit in any field, evidence included. If it is not a family appointment (marketing, shipping, work meeting, newsletter, survey), return no items and is_school_related false.\n\n`;
 
@@ -100,16 +107,23 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
 
   let message: Anthropic.Beta.BetaMessage;
   try {
+    const model = input.model ?? env.aiModel();
     const stream = client().beta.messages.stream({
-      model: env.aiModel(),
+      model,
       max_tokens: 32000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...(FALLBACK_MODELS.has(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       output_config: { effort: (process.env.AI_EFFORT as "medium") || "medium", format: zodOutputFormat(ExtractionSchema) },
       messages: [{ role: "user", content }],
     });
     message = await stream.finalMessage();
+    input.onUsage?.({
+      model: message.model,
+      input: message.usage.input_tokens,
+      output: message.usage.output_tokens,
+      cacheWrite: message.usage.cache_creation_input_tokens ?? 0,
+      cacheRead: message.usage.cache_read_input_tokens ?? 0,
+    });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) throw new ExtractionError(e.message, "The AI service rejected the API key. Check ANTHROPIC_API_KEY.");
     if (e instanceof Anthropic.BadRequestError) throw new ExtractionError(e.message, "The AI couldn't read this file. Try a clearer photo or a smaller PDF.");
