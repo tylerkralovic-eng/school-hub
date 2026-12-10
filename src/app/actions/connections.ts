@@ -53,6 +53,20 @@ export async function syncGmailNow() {
   revalidatePath("/", "layout");
 }
 
+/** Mailbox owner only: also look for appointment confirmations and reminders. */
+export async function setAppointmentScan(form: FormData) {
+  const ctx = await requireFamily();
+  const id = String(form.get("id"));
+  const on = form.get("on") === "1";
+  const { data: conn } = await ctx.supabase.from("gmail_connections").select("*").eq("id", id).eq("family_id", ctx.family.id).maybeSingle();
+  if (!conn || conn.user_id !== ctx.userId) return;
+  await ctx.supabase.from("gmail_connections").update({ scan_appointments: on }).eq("id", id);
+  await audit(ctx, on ? "gmail.appointments_on" : "gmail.appointments_off", id);
+  // Look right away (bypasses the 2-minute limit once).
+  if (on) await syncConnection(createAdminClient(), { ...conn, scan_appointments: true, last_sync_at: null });
+  revalidatePath("/", "layout");
+}
+
 export async function disconnectGmail(form: FormData) {
   const ctx = await requireFamily();
   const id = String(form.get("id"));

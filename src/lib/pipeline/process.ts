@@ -6,6 +6,8 @@ import { ExtractionError, extract, type ExtractFile } from "@/lib/pipeline/extra
 import { autoApply } from "@/lib/pipeline/auto";
 import { findDuplicate, type Comparable } from "@/lib/pipeline/dedupe";
 import { normalizeItems } from "@/lib/pipeline/normalize";
+import { appointmentsOnly } from "@/lib/pipeline/smart";
+import { APPOINTMENT_SCAN } from "@/lib/integrations/rules";
 import { pushToFamily } from "@/lib/server/push";
 import { addDays, fmt, utcToZoned, zonedToUtc } from "@/lib/time";
 import type { Channel } from "@/lib/types";
@@ -136,6 +138,8 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
   const hintChild = kids.find((c) => c.id === doc.child_hint_id);
   const hintSchool = (schools ?? []).find((s) => s.id === doc.school_hint_id);
 
+  // Found by the opt-in appointment search: keep only appointments, and no medical detail.
+  const apptScan = doc.platform_key === APPOINTMENT_SCAN;
   let extraction;
   try {
     extraction = await extract({
@@ -149,17 +153,19 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
       timezone: tz,
       roster: { children: kids, schools: schools ?? [] },
       hint: { childName: hintChild?.first_name, schoolName: hintSchool?.name },
+      ...(apptScan ? { focus: "appointments" as const } : {}),
     });
   } catch (e) {
     console.error("extraction failed", documentId, e instanceof Error ? e.message : e);
     return fail(e instanceof ExtractionError ? e.userMessage : "Something went wrong reading this document. Please retry.");
   }
 
-  const drafts = normalizeItems(extraction.items, { timezone: tz, children: kids, schools: schools ?? [] }, {
+  const normalized = normalizeItems(extraction.items, { timezone: tz, children: kids, schools: schools ?? [] }, {
     childId: doc.child_hint_id,
     schoolId: doc.school_hint_id,
     receivedDate: utcToZoned(doc.received_at, tz).date,
   });
+  const drafts = apptScan ? appointmentsOnly(normalized) : normalized;
 
   // Duplicate check against existing items around the candidate dates.
   const dates = drafts.map((d) => d.starts_at ?? d.due_at).filter(Boolean) as string[];
@@ -187,10 +193,12 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
     .from("source_documents")
     .update({
       status,
-      ai_summary: extraction.summary.slice(0, 1000),
+      ai_summary: apptScan ? null : extraction.summary.slice(0, 1000),
       is_school_related: extraction.is_school_related,
       processed_at: new Date().toISOString(),
       error: null,
+      // Appointment-search mail: keep only the subject and sender, never the body.
+      ...(apptScan ? { text_content: null } : {}),
     })
     .eq("id", doc.id);
   // Add everything straight away; only exceptions wait for a parent.

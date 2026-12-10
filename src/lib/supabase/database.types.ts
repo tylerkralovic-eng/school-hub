@@ -289,14 +289,14 @@ isOneToOne: false
                   ]
                 },"gmail_connections": {
                   Row: {
-                    "created_at": string,"family_id": string,"google_email": string,"id": string,"last_error": string | null,"last_success_at": string | null,"last_sync_at": string | null,"messages_seen": number,"status": string,"user_id": string
+                    "created_at": string,"family_id": string,"google_email": string,"id": string,"last_error": string | null,"last_success_at": string | null,"last_sync_at": string | null,"messages_seen": number,"scan_appointments": boolean,"status": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"family_id": string,"google_email": string,"id"?: string,"last_error"?: string | null,"last_success_at"?: string | null,"last_sync_at"?: string | null,"messages_seen"?: number,"status"?: string,"user_id": string
+                    "created_at"?: string,"family_id": string,"google_email": string,"id"?: string,"last_error"?: string | null,"last_success_at"?: string | null,"last_sync_at"?: string | null,"messages_seen"?: number,"scan_appointments"?: boolean,"status"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"family_id"?: string,"google_email"?: string,"id"?: string,"last_error"?: string | null,"last_success_at"?: string | null,"last_sync_at"?: string | null,"messages_seen"?: number,"status"?: string,"user_id"?: string
+                    "created_at"?: string,"family_id"?: string,"google_email"?: string,"id"?: string,"last_error"?: string | null,"last_success_at"?: string | null,"last_sync_at"?: string | null,"messages_seen"?: number,"scan_appointments"?: boolean,"status"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

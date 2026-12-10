@@ -121,6 +121,42 @@ describe("gmail sync (fake mailbox, real database)", () => {
     expect(after!.last_success_at).not.toBeNull();
   });
 
+  it("appointment search (opt-in): adds bookings, keeps no email body, skips junk", async () => {
+    const u = await newUser("ap");
+    const fam = (await u.client.rpc("create_family", { p_name: "A", p_timezone: "America/New_York", p_display_name: "P" })).data!;
+    await u.client.from("children").insert({ family_id: fam, first_name: "Leo" });
+    const db = createAdminClient();
+    const conn = (await db.from("gmail_connections").insert({ family_id: fam, user_id: u.id, google_email: "p@gmail.com", scan_appointments: true }).select("*").single()).data!;
+    const mailbox: Record<string, { from: string; subject: string; text: string }> = {
+      a1: { from: "Smile Dental <office@smiledental.com>", subject: "Appointment reminder", text: "Your appointment is confirmed for Leo on December 15 at 3:30 PM. Reason: cavity follow-up." },
+      a2: { from: "Shop <ship@store.com>", subject: "Your order has shipped", text: "Delivery appointment 2pm" },
+    };
+    const queries: string[] = [];
+    const fake: MailProvider = {
+      async list(q) { queries.push(q); return Object.keys(mailbox); },
+      async get(id) { return { id, ...mailbox[id], date: new Date().toISOString(), attachments: [] }; },
+      async headers(id) { return { id, from: mailbox[id].from, subject: mailbox[id].subject, date: new Date().toISOString() }; },
+    };
+    const r = await syncConnection(db, conn, fake);
+    expect(queries).toHaveLength(1); // no school senders yet: only the appointment search
+    expect(queries[0]).toContain("subject:(appointment");
+    expect(r.created).toBe(1);
+    const { data: docs } = await db.from("source_documents").select("*").eq("family_id", fam).order("title");
+    const appt = docs!.find((d) => d.title === "Appointment reminder")!;
+    const junk = docs!.find((d) => d.title === "Your order has shipped")!;
+    expect(appt.platform_key).toBe("appointment_scan");
+    expect(appt.text_content).toBeNull();
+    expect(appt.ai_summary).toBeNull();
+    expect(junk.status).toBe("ignored");
+    expect(junk.text_content).toBeNull();
+    const { data: items } = await db.from("items").select("category, details, starts_at").eq("family_id", fam);
+    expect(items).toHaveLength(1);
+    expect(items![0].category).toBe("appointment");
+    expect(items![0].details).toBeNull();
+    // Second run: nothing fetched again.
+    expect((await syncConnection(db, { ...conn, last_success_at: new Date().toISOString() }, fake)).created).toBe(0);
+  });
+
   it("records an auth error without crashing", async () => {
     const u = await newUser("gm2");
     const fam = (await u.client.rpc("create_family", { p_name: "G2", p_timezone: "America/New_York", p_display_name: "P" })).data!;

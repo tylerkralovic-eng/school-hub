@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { features } from "@/lib/env";
 import { decryptSecret } from "@/lib/integrations/crypto";
 import { GmailAuthError, GmailProvider, accessTokenFor, type MailProvider } from "@/lib/integrations/gmail";
-import { gmailQuery, matchRule } from "@/lib/integrations/rules";
+import { APPOINTMENT_SCAN, appointmentQuery, gmailQuery, looksLikeAppointment, matchRule } from "@/lib/integrations/rules";
 import { createDocument, processDocument, sha256, sniffMime } from "@/lib/pipeline/process";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -21,8 +21,10 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
   const now = new Date().toISOString();
   const familyId = conn.family_id;
   const { data: rules } = await db.from("sender_rules").select("pattern, platform_key, child_id, school_id").eq("family_id", familyId);
-  const query = gmailQuery(rules ?? [], conn.last_success_at ? 7 : 30);
-  if (!query) {
+  const days = conn.last_success_at ? 7 : 30;
+  const query = gmailQuery(rules ?? [], days);
+  const apptQuery = conn.scan_appointments ? appointmentQuery(days) : null;
+  if (!query && !apptQuery) {
     await db.from("gmail_connections").update({ last_sync_at: now, last_error: "Add at least one school sender to start reading email." }).eq("id", conn.id);
     return { fetched: 0, created: 0, status: "no_rules" };
   }
@@ -33,7 +35,10 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
       if (!secret) throw new GmailAuthError("missing token");
       provider = new GmailProvider(await accessTokenFor(decryptSecret(secret.ciphertext)));
     }
-    const ids = await provider.list(query, 50);
+    const schoolIds = query ? await provider.list(query, 50) : [];
+    const apptIds = apptQuery ? (await provider.list(apptQuery, 25)).filter((i) => !schoolIds.includes(i)) : [];
+    const apptSet = new Set(apptIds);
+    const ids = [...schoolIds, ...apptIds];
     const { data: seen } = await db.from("source_documents").select("origin_ref").eq("family_id", familyId).eq("channel", "gmail").in("origin_ref", ids.length ? ids.map((i) => `gmail:${i}`) : ["-"]);
     const seenSet = new Set((seen ?? []).map((s) => s.origin_ref));
     const fresh = ids.filter((i) => !seenSet.has(`gmail:${i}`)).slice(0, MAX_PER_RUN);
@@ -42,7 +47,13 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
     for (const id of fresh) {
       const msg = await provider.get(id);
       const rule = matchRule(msg.from, rules ?? []);
-      if (!rule) continue; // query matched loosely; enforce rules exactly
+      // Appointment search: only booking-like mail, and never its attachments.
+      const appt = !rule && apptSet.has(id);
+      if (!rule && !appt) continue; // query matched loosely; enforce rules exactly
+      if (appt && !looksLikeAppointment(msg)) {
+        await markSkipped(db, familyId, id, msg);
+        continue;
+      }
       const body = `Subject: ${msg.subject}\nFrom: ${msg.from}\n\n${msg.text}`;
       const doc = await createDocument(db, {
         familyId,
@@ -51,17 +62,17 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
         contentHash: sha256(`gmail:${id}:${body}`),
         title: msg.subject || "(no subject)",
         sender: msg.from,
-        platformKey: rule.platform_key,
+        platformKey: rule ? rule.platform_key : APPOINTMENT_SCAN,
         text: body,
-        childHintId: rule.child_id,
-        schoolHintId: rule.school_id,
+        childHintId: rule?.child_id ?? null,
+        schoolHintId: rule?.school_id ?? null,
         receivedAt: msg.date,
         submittedBy: conn.user_id,
       });
       if (doc.duplicate) continue;
       await db.from("source_documents").update({ origin_account: conn.google_email }).eq("id", doc.id);
-      const extraFiles = emailFiles(msg.attachments);
-      await storeEmailImages(db, familyId, doc.id, extraFiles);
+      const extraFiles = appt ? [] : emailFiles(msg.attachments);
+      if (!appt) await storeEmailImages(db, familyId, doc.id, extraFiles);
       if (features.ai()) await processDocument(db, doc.id, { extraFiles });
       created++;
     }
@@ -79,6 +90,25 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
     console.error("gmail sync failed", conn.id, e instanceof Error ? e.message : e);
     return { fetched: 0, created: 0, status: auth ? "auth_error" : "error" };
   }
+}
+
+/**
+ * Remember a non-appointment hit so it isn't fetched again — subject and sender
+ * only, never the body.
+ */
+async function markSkipped(db: Db, familyId: string, id: string, msg: { subject: string; from: string; date: string }) {
+  await db.from("source_documents").insert({
+    family_id: familyId,
+    channel: "gmail",
+    origin_ref: `gmail:${id}`,
+    content_hash: sha256(`gmail-skip:${familyId}:${id}`),
+    title: (msg.subject || "(no subject)").slice(0, 200),
+    sender: msg.from.slice(0, 200),
+    platform_key: APPOINTMENT_SCAN,
+    received_at: msg.date,
+    status: "ignored",
+    is_school_related: false,
+  });
 }
 
 /** Attachments + inline + web images as extraction inputs (type-checked, total size capped). */

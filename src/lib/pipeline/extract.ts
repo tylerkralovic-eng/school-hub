@@ -24,7 +24,11 @@ export interface ExtractInput {
     schools: { id: string; name: string }[];
   };
   hint?: { childName?: string | null; schoolName?: string | null };
+  /** "appointments": found by the family's opt-in appointment search, not from a school. */
+  focus?: "appointments";
 }
+
+const APPOINTMENT_FOCUS = `This email was found by the family's appointment search, not sent by a school. Return ONLY appointments or bookings for someone in this family (doctor, dentist, orthodontist, eye exam, therapy, haircut, lessons, sports tryouts or evaluations, a conference slot). Each is one event with category appointment and confirmed true when the time is booked. Title it with the kind of visit and who, e.g. "Dentist – Adler" or "Checkup – Morgan". Put NO diagnoses, test results, medications, symptoms or reasons for the visit in any field, evidence included. If it is not a family appointment (marketing, shipping, work meeting, newsletter, survey), return no items and is_school_related false.\n\n`;
 
 export class ExtractionError extends Error {
   constructor(message: string, public readonly userMessage: string, public readonly retryable = false) {
@@ -91,7 +95,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   };
   content.push({
     type: "text",
-    text: `Context (JSON):\n${JSON.stringify(context, null, 1)}\n\n${input.text ? `Message text:\n<<<\n${input.text.slice(0, 60_000)}\n>>>\n\n` : ""}Extract the items.`,
+    text: `${input.focus === "appointments" ? APPOINTMENT_FOCUS : ""}Context (JSON):\n${JSON.stringify(context, null, 1)}\n\n${input.text ? `Message text:\n<<<\n${input.text.slice(0, 60_000)}\n>>>\n\n` : ""}Extract the items.`,
   });
 
   let message: Anthropic.Beta.BetaMessage;

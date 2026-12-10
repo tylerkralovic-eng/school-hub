@@ -88,3 +88,13 @@ export function topicSimilarity(a: string, b: string): number {
   const strip = (s: string) => s.replace(SIGNUP, " ").replace(/\((?:by phone|in person|virtual)[^)]*\)/gi, " ");
   return similarity(strip(a), strip(b));
 }
+
+/**
+ * Items from the opt-in appointment search: keep only booked appointments,
+ * and drop free text (details, quotes) so no medical detail is stored.
+ */
+export function appointmentsOnly<T extends { kind: string; category: string; confirmed: boolean; starts_at: string | null; details: string | null; evidence: string | null }>(items: T[]): T[] {
+  return items
+    .filter((d) => d.kind === "event" && d.starts_at && (d.category === "appointment" || d.confirmed))
+    .map((d) => ({ ...d, category: "appointment", details: null, evidence: null }));
+}

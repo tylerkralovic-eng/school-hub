@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { addSenderRule, createIngestToken, deleteSenderRule, disconnectGmail, getConnectStatus, removePlatform, revokeIngestToken, savePlatform, syncGmailNow, unlinkPhone } from "@/app/actions/connections";
+import { addSenderRule, createIngestToken, deleteSenderRule, disconnectGmail, getConnectStatus, setAppointmentScan, removePlatform, revokeIngestToken, savePlatform, syncGmailNow, unlinkPhone } from "@/app/actions/connections";
 import { rotateCalendarToken } from "@/app/actions/family";
 import { ActionForm, ConfirmButton } from "@/components/ActionForm";
 import { ConnectSteps } from "@/components/ConnectSteps";
@@ -89,6 +89,33 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       )}
 
       {unavailable.length > 0 && <p className="px-1 text-xs text-slate-400">Coming soon to your Involved: {unavailable.join(", ")}.</p>}
+
+      {features.gmail() && conns.length > 0 && (
+        <section id="appointments" className="scroll-mt-20">
+          <SectionHeader title="Appointments from email" />
+          <Card className="space-y-3 p-4 text-sm text-slate-600">
+            <p>Also catch doctor, dentist, lesson and other booking emails, not just school ones. Involved only searches for confirmations and reminders, keeps who, when and where, and never stores the email or any medical details.</p>
+            {conns.map((c) => {
+              const mine = c.user_id === ctx.userId;
+              return (
+                <div key={c.id} className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-slate-800">{c.google_email}</span>
+                    <span className="block text-xs">{c.scan_appointments ? "On: looking for appointments" : mine ? "Off" : `Off. ${memberName(c.user_id)} can turn this on`}</span>
+                  </span>
+                  {mine && (
+                    <form action={setAppointmentScan}>
+                      <input type="hidden" name="id" value={c.id} />
+                      <input type="hidden" name="on" value={c.scan_appointments ? "0" : "1"} />
+                      <SubmitButton variant={c.scan_appointments ? "secondary" : "primary"} pendingText={c.scan_appointments ? "Turning off…" : "Looking…"} className="!px-3 !py-1.5 text-sm">{c.scan_appointments ? "Turn off" : "Turn on"}</SubmitButton>
+                    </form>
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+        </section>
+      )}
 
       <details className="group rounded-2xl border border-slate-200 bg-white">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
