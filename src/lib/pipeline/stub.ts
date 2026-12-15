@@ -12,7 +12,7 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 function base(p: Partial<ExtractedItem>): ExtractedItem {
   return {
     kind: "event", category: "general", title: "[Test] item", details: null, date: null, start_time: null, end_date: null, end_time: null,
-    location: null, amount_usd: null, applies_to: "unknown", child_id: null, school_id: null, evidence: "", confidence: "high", uncertainty: null, needs_parent: false, confirmed: false, other_group: false, prep_days: null, ...p,
+    location: null, amount_usd: null, applies_to: "unknown", child_id: null, school_id: null, evidence: "", confidence: "high", uncertainty: null, needs_parent: false, confirmed: false, other_group: false, optional: false, prep_days: null, ...p,
   };
 }
 

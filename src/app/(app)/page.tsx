@@ -5,7 +5,7 @@ import { EnablePush } from "@/components/EnablePush";
 import { Icon } from "@/components/Icon";
 import { QuickQuestion } from "@/components/QuickQuestion";
 import { SyncOnOpen } from "@/components/SyncOnOpen";
-import { TaskToggle } from "@/components/TaskToggle";
+import { TodoRow } from "@/components/TodoRow";
 import { EmptyState, KindIcon, buttonClass } from "@/components/ui";
 import { choiceFor, schoolWeek, weekday } from "@/lib/behavior";
 import { loadBehavior, shapeOf } from "@/lib/server/behavior";
@@ -16,8 +16,8 @@ import { getChildFilter } from "@/lib/server/filters";
 import { nextGap } from "@/lib/server/gaps";
 import { ITEM_SELECT, childOrFilter, type ItemView } from "@/lib/server/items";
 import { MEETING_SERIES } from "@/lib/server/meeting";
-import { isTaskNow } from "@/lib/tasks";
-import { addDays, dueLabel, fmt, fmtTime, todayIn, utcToZoned, zonedToUtc } from "@/lib/time";
+import { isTaskNow, isTaskVisible, taskOrder } from "@/lib/tasks";
+import { addDays, fmt, fmtTime, todayIn, utcToZoned, zonedToUtc } from "@/lib/time";
 
 export const metadata = { title: "Today · Involved" };
 export const maxDuration = 300;
@@ -27,7 +27,7 @@ const time12 = (t: string) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
 
-/** Today: what needs you first, then today and the coming week grouped by day. */
+/** Today: what needs you first, the to-do list, then today and the coming week. */
 export default async function HomePage() {
   const ctx = await requireFamily();
   const childId = await getChildFilter(ctx);
@@ -45,7 +45,7 @@ export default async function HomePage() {
   };
   const newFamily = Date.now() - new Date(ctx.family.created_at).getTime() < 14 * 86400_000;
   const [tasksRes, eventsRes, docsRes, gap, behavior, checkinRes] = await Promise.all([
-    base().eq("kind", "task").is("completed_at", null).not("due_at", "is", null).lt("due_at", in8).order("due_at").limit(40),
+    base().eq("kind", "task").is("completed_at", null).order("due_at", { ascending: true, nullsFirst: false }).limit(200),
     base().not("starts_at", "is", null).lt("starts_at", in8).or(`starts_at.gte.${startToday},ends_at.gte.${startToday}`).order("starts_at").limit(60),
     ctx.supabase.from("source_documents").select("id", { count: "exact", head: true }).eq("family_id", ctx.family.id),
     newFamily ? nextGap(ctx) : Promise.resolve(null),
@@ -55,8 +55,14 @@ export default async function HomePage() {
   const tasks = (tasksRes.data ?? []) as ItemView[];
   const events = (eventsRes.data ?? []) as ItemView[];
 
-  // Urgent: past due, due in the next 3 days, payments due this week, closures today/tomorrow.
-  const urgent = tasks.filter((t) => isTaskNow(t, now, startToday) || (t.category === "payment" && t.due_at! < in7));
+  // The to-do list: everything open that's due within 30 days, or has no date, until it's done.
+  // Optional asks (drives, dress-up days) drop off quietly once their date has passed.
+  const yesterday = zonedToUtc(addDays(today, -1), null, tz);
+  const visible = tasks.filter((t) => isTaskVisible(t, now) && !(t.optional && t.due_at && t.due_at < yesterday)).sort(taskOrder);
+  // Needs action: starred, overdue, or due within its heads-up days. Never optional ones.
+  const urgent = visible.filter((t) => !t.optional && (isTaskNow(t, now, startToday) || (t.category === "payment" && t.due_at && t.due_at < in7)));
+  const todo = visible.filter((t) => !t.optional && !urgent.includes(t));
+  const optional = visible.filter((t) => t.optional);
   const alerts = events.filter((e) => e.starts_at! < zonedToUtc(addDays(today, 2), null, tz) && (e.category === "closure" || e.category === "early_dismissal"));
   const meeting = events.find((e) => e.series === MEETING_SERIES && e.starts_at! < zonedToUtc(addDays(today, 2), null, tz) && e.starts_at! >= now.toISOString());
   // Appointments nobody has planned yet (who's going / who has the other kids).
@@ -68,7 +74,6 @@ export default async function HomePage() {
   // Coming up: next 7 days, one line each.
   const coming = [
     ...events.filter((e) => e.starts_at! >= startTomorrow && !alerts.includes(e) && e !== meeting).map((e) => ({ id: e.id, at: e.starts_at!, title: e.title, due: false, item: e })),
-    ...tasks.filter((t) => !urgent.includes(t) && t.due_at! >= startTomorrow).map((t) => ({ id: t.id, at: t.due_at!, title: t.title, due: true, item: t })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
   // Pick-up check-in: on school days after the check-in time, until everyone's logged.
@@ -131,20 +136,13 @@ export default async function HomePage() {
                 </Link>
               </li>
             ))}
-            {urgent.slice(0, 5).map((t) => {
-              const due = dueLabel(t.due_at!, tz, now);
-              return (
-                <li key={t.id} className="flex min-h-14 items-center gap-3 rounded-[12px] px-3 py-2.5">
-                  <TaskToggle id={t.id} title={t.title} done={false} onDark />
-                  <Link href={`/items/${t.id}?back=/`} className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-bold leading-[22px]">{t.title}</span>
-                    <span className={`block text-[13px] font-medium leading-[18px] ${due.tone === "overdue" ? "text-[#f2b8c0]" : "text-sage"}`}>{meta(who(t), due.label)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-            {urgent.length > 5 && (
-              <li><Link href="/tasks" className="flex min-h-11 items-center px-3 text-sm font-bold text-lime">{urgent.length - 5} more to-dos</Link></li>
+            {urgent.slice(0, 6).map((t) => (
+              <li key={t.id}>
+                <TodoRow t={t} tz={tz} now={now} who={who(t)} onDark />
+              </li>
+            ))}
+            {urgent.length > 6 && (
+              <li><Link href="/tasks" className="flex min-h-11 items-center px-3 text-sm font-bold text-lime">{urgent.length - 6} more to-dos</Link></li>
             )}
           </ul>
         </section>
@@ -176,6 +174,43 @@ export default async function HomePage() {
       )}
 
       {gap && <QuickQuestion gap={gap} />}
+
+      {!isEmpty && (
+        <section aria-labelledby="todo">
+          <div className="mb-2 flex items-baseline justify-between px-1">
+            <h2 id="todo" className="text-[20px] font-bold leading-[26px]">To-do</h2>
+            <Link href="/tasks" className="text-sm font-bold text-forest">{todo.length + optional.length > 0 ? "All to-dos" : "Add a to-do"}</Link>
+          </div>
+          {todo.length === 0 ? (
+            <p className="px-1 text-[15px] font-medium text-muted">{urgent.length ? "Nothing else on the list." : "Nothing on the list. Nice."}</p>
+          ) : (
+            <ul className="divide-y divide-line rounded-[16px] border border-line bg-surface px-1">
+              {todo.slice(0, 8).map((t) => (
+                <li key={t.id}><TodoRow t={t} tz={tz} now={now} who={who(t)} /></li>
+              ))}
+              {todo.length > 8 && (
+                <li><Link href="/tasks" className="flex min-h-11 items-center px-3 text-sm font-bold text-forest">{todo.length - 8} more</Link></li>
+              )}
+            </ul>
+          )}
+          {optional.length > 0 && (
+            <details className="group mt-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-[12px] px-1 [&::-webkit-details-marker]:hidden">
+                <span>
+                  <span className="block text-[15px] font-bold text-ink">If you want to · {optional.length}</span>
+                  <span className="block text-[13px] font-medium text-muted">Drives, dress-up days and other optional asks</span>
+                </span>
+                <span className="text-sm font-bold text-forest"><span className="group-open:hidden">Show</span><span className="hidden group-open:inline">Hide</span></span>
+              </summary>
+              <ul className="mt-2 divide-y divide-line rounded-[16px] border border-dashed border-line bg-surface px-1">
+                {optional.map((t) => (
+                  <li key={t.id}><TodoRow t={t} tz={tz} now={now} who={who(t)} /></li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+      )}
 
       {isEmpty ? (
         <EmptyState icon="mail" title="Nothing here yet" body="Connect your email and school updates will show up here on their own. You can also snap a calendar or flyer." action={<Link href="/connections" className={buttonClass.primary}>Connect email</Link>} />
@@ -209,7 +244,7 @@ export default async function HomePage() {
                     <ul className="divide-y divide-line rounded-[16px] border border-line bg-surface">
                       {rows.map((r) => (
                         <li key={r.id + (r.due ? "d" : "")}>
-                          <Row href={`/items/${r.id}?back=/`} item={r.item} title={r.title} sub={meta(who(r.item), r.due ? "To-do due" : r.item.all_day ? "All day" : fmtTime(r.at, tz))} />
+                          <Row href={`/items/${r.id}?back=/`} item={r.item} title={r.title} sub={meta(who(r.item), r.item.all_day ? "All day" : fmtTime(r.at, tz), r.item.optional && "Optional")} />
                         </li>
                       ))}
                     </ul>

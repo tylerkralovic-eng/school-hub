@@ -95,7 +95,7 @@ export async function saveItem(_: ActionState, form: FormData): Promise<ActionSt
     due_at: dueAt,
     location: d.location || null,
     assignee_id: assignee,
-    start_at: d.kind === "task" ? startAtFor(dueAt, null, d.category) : null,
+    start_at: d.kind === "task" ? startAtFor(dueAt) : null,
     repeat: d.kind === "task" && d.repeat && dueAt ? d.repeat : null,
   };
 
@@ -125,6 +125,20 @@ export async function deleteItem(form: FormData) {
   revalidatePath("/", "layout");
   const back = String(form.get("back") ?? "");
   redirect(back.startsWith("/") && !back.startsWith("//") ? back : "/inbox");
+}
+
+/** Star a to-do: it jumps to the top and into "Needs action". */
+export async function setPriority(itemId: string, on: boolean) {
+  const ctx = await requireFamily();
+  await ctx.supabase.from("items").update({ priority: on }).eq("id", itemId).eq("family_id", ctx.family.id);
+  revalidatePath("/", "layout");
+}
+
+/** Optional ↔ required, when Involved guessed wrong. */
+export async function setOptional(itemId: string, on: boolean) {
+  const ctx = await requireFamily();
+  await ctx.supabase.from("items").update({ optional: on, ...(on ? { priority: false } : {}) }).eq("id", itemId).eq("family_id", ctx.family.id);
+  revalidatePath("/", "layout");
 }
 
 export async function assignTask(itemId: string, userId: string | null) {

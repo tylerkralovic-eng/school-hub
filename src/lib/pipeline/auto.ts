@@ -93,6 +93,7 @@ export async function autoApply(db: Db, familyId: string, documentIds: string[])
         start_at: c.start_at,
         location: c.location,
         amount_cents: c.amount_cents,
+        optional: c.optional,
         created_by: submitter.get(c.document_id) ?? null,
       })
       .select("id")
@@ -122,7 +123,8 @@ export async function autoApply(db: Db, familyId: string, documentIds: string[])
 async function improve(db: Db, target: Existing, c: Cand) {
   if (c.kind === "event" && target.kind === "event" && c.starts_at && (c.confirmed || (!c.all_day && target.all_day))) {
     const patch = {
-      title: c.title.slice(0, 200),
+      // A booking's title ("Conference – Adler") beats the vague one; otherwise keep the saved name.
+      ...(c.confirmed ? { title: c.title.slice(0, 200) } : {}),
       starts_at: c.starts_at,
       ends_at: c.ends_at,
       all_day: c.all_day,

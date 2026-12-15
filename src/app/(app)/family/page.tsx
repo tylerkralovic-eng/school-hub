@@ -19,10 +19,7 @@ const Row = ({ href, icon, label, meta }: { href: string; icon: IconName; label:
 /** Family: the kids, the family routines, and everything account-related. */
 export default async function FamilyPage() {
   const ctx = await requireFamily();
-  const [{ count: openTasks }, { data: gmail }] = await Promise.all([
-    ctx.supabase.from("items").select("id", { count: "exact", head: true }).eq("family_id", ctx.family.id).eq("kind", "task").is("completed_at", null),
-    ctx.supabase.from("gmail_connections").select("id").eq("family_id", ctx.family.id),
-  ]);
+  const { data: gmail } = await ctx.supabase.from("gmail_connections").select("id").eq("family_id", ctx.family.id);
   const schoolName = (id: string | null) => ctx.schools.find((s) => s.id === id)?.name;
 
   return (
@@ -49,7 +46,6 @@ export default async function FamilyPage() {
         <Card className="divide-y divide-line">
           <Row href="/points" icon="star" label="Points & prizes" />
           <Row href="/meeting" icon="heart" label="Family Five" />
-          <Row href="/tasks" icon="task" label="To-do list" meta={openTasks ? `${openTasks} open` : undefined} />
         </Card>
       </section>
 

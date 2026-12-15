@@ -1,3 +1,4 @@
+import { ImportanceControl } from "@/components/ImportanceControl";
 import { notFound } from "next/navigation";
 import { deleteItem } from "@/app/actions/items";
 import { ConfirmButton } from "@/components/ActionForm";
@@ -36,6 +37,9 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
     <div className="space-y-6 pb-6">
       <PageTitle title={item.title} />
       <ItemCard item={item} ctx={ctx} />
+      {(item.kind === "task" || item.kind === "event") && !item.completed_at && item.category !== "appointment" && (
+        <ImportanceControl id={item.id} priority={item.priority} optional={item.optional} isTask={item.kind === "task"} />
+      )}
       {showPlan && (
         <PlanCard
           itemId={item.id}

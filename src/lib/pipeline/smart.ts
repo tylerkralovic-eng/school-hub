@@ -1,7 +1,8 @@
 /**
  * Small judgment calls that make auto-add feel smart. Pure functions.
  *  - Grade filtering: "Holiday Shop – 4th & 5th grade" isn't for a 1st grader.
- *  - Lead time: "gift card due Friday" should show up a few days earlier.
+ *  - Lead time: "gift card due Friday" goes on the to-do list the moment it arrives.
+ *  - Optional: a donation drive is a nice-to-do, not a deadline.
  *  - Sign-ups: a booked slot closes the "sign up for…" to-dos about the same thing.
  */
 import { similarity } from "@/lib/pipeline/dedupe";
@@ -55,7 +56,7 @@ export function isOtherGrades(text: string, childGrades: (string | null)[]): boo
   return !mine.some((g) => mentioned.has(g!));
 }
 
-/** Days of heads-up for a to-do when the source didn't say. */
+/** Days of heads-up a to-do needs before its deadline (it turns urgent then). */
 export function defaultPrepDays(category: string | null | undefined): number {
   switch (category) {
     case "payment":
@@ -69,11 +70,21 @@ export function defaultPrepDays(category: string | null | undefined): number {
   }
 }
 
-/** When a to-do should start showing: deadline minus prep days (whole days). */
-export function startAtFor(dueAt: string | null, prepDays: number | null | undefined, category?: string | null): string | null {
+/** A to-do goes on the list as soon as it's known, up to this many days ahead of its deadline. */
+export const TODO_WINDOW_DAYS = 30;
+
+/** When a to-do should start showing on the list: up to 30 days before the deadline (so right away for anything sooner). */
+export function startAtFor(dueAt: string | null): string | null {
   if (!dueAt) return null;
-  const days = Math.max(0, Math.min(14, Math.round(prepDays ?? defaultPrepDays(category))));
-  return new Date(new Date(dueAt).getTime() - days * 86400_000).toISOString();
+  return new Date(new Date(dueAt).getTime() - TODO_WINDOW_DAYS * 86400_000).toISOString();
+}
+
+const OPTIONAL_WORDS = /\b(optional|voluntary|donat(e|es|ion|ions|ing)|drive|fundraiser|fundraising|wish ?list|spirit (night|week|day)|if you(?:'d| would)? like|if you can|if you're able|welcome to)\b/i;
+
+/** Voluntary asks: donation drives, fundraisers, wish lists, "if you'd like". Never appointments or money owed. */
+export function looksOptional(it: { title: string; details?: string | null; category?: string | null }): boolean {
+  if (it.category === "appointment" || it.category === "closure" || it.category === "early_dismissal" || it.category === "permission_form") return false;
+  return OPTIONAL_WORDS.test(it.title) || /\b(optional|voluntary|participation is voluntary)\b/i.test(it.details ?? "");
 }
 
 const SIGNUP = /\b(sign[- ]?ups?|signing up|register|registration|book(?:ing)?|schedule|reserve|rsvp|slot|choose|pick)\b/gi;
@@ -93,10 +104,10 @@ export function topicSimilarity(a: string, b: string): number {
  * Items from the opt-in appointment search: keep only booked appointments,
  * and drop free text (details, quotes) so no medical detail is stored.
  */
-export function appointmentsOnly<T extends { kind: string; category: string; confirmed: boolean; starts_at: string | null; details: string | null; evidence: string | null }>(items: T[]): T[] {
+export function appointmentsOnly<T extends { kind: string; category: string; confirmed: boolean; optional?: boolean; starts_at: string | null; details: string | null; evidence: string | null }>(items: T[]): T[] {
   return items
     // The AI already decided it's a family booking; a dated event is enough. (Requiring
     // category "appointment" or confirmed dropped real bookings it labeled "general".)
     .filter((d) => d.kind === "event" && d.starts_at)
-    .map((d) => ({ ...d, category: "appointment", confirmed: true, details: null, evidence: null }));
+    .map((d) => ({ ...d, category: "appointment", confirmed: true, optional: false, details: null, evidence: null }));
 }

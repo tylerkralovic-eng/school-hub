@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/Icon";
 
-/** Three destinations (brand guide): Today, Calendar, Family. Everything else lives under Family. */
+/** Four destinations: Today, To-do, Calendar, Family. Everything else lives under Family. */
 const tabs: { href: string; label: string; icon: IconName; also?: string[] }[] = [
   { href: "/", label: "Today", icon: "today" },
+  { href: "/tasks", label: "To-do", icon: "task" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
-  { href: "/family", label: "Family", icon: "family", also: ["/points", "/tasks", "/inbox", "/settings", "/connections", "/checkin"] },
+  { href: "/family", label: "Family", icon: "family", also: ["/points", "/inbox", "/settings", "/connections", "/checkin"] },
 ];
 
 function isActive(pathname: string, t: (typeof tabs)[number]) {
@@ -20,7 +21,7 @@ export function BottomNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ivory/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg md:hidden">
-      <ul className="mx-auto grid max-w-md grid-cols-3">
+      <ul className="mx-auto grid max-w-md grid-cols-4">
         {tabs.map((t) => {
           const active = isActive(pathname, t);
           return (

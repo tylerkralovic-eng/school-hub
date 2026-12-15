@@ -171,7 +171,7 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
   const dates = drafts.map((d) => d.starts_at ?? d.due_at).filter(Boolean) as string[];
   let existing: Comparable[] = [];
   if (drafts.length) {
-    let q = db.from("items").select("id, kind, category, title, starts_at, ends_at, due_at, child_id, school_id").eq("family_id", doc.family_id).limit(500);
+    let q = db.from("items").select("id, kind, category, title, starts_at, ends_at, all_day, due_at, child_id, school_id").eq("family_id", doc.family_id).limit(500);
     if (dates.length) {
       const min = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a < b ? a : b)), tz).date, -8), null, tz);
       const max = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a > b ? a : b)), tz).date, 9), null, tz);

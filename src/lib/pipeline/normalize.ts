@@ -5,7 +5,7 @@
  */
 import { addDays, daysBetween, isValidDate, isValidTime, zonedToUtc } from "@/lib/time";
 import type { ExtractedItem } from "@/lib/pipeline/schema";
-import { isOtherGrades, startAtFor } from "@/lib/pipeline/smart";
+import { isOtherGrades, looksOptional, startAtFor } from "@/lib/pipeline/smart";
 
 export interface Roster {
   timezone: string;
@@ -32,6 +32,7 @@ export interface CandidateDraft {
   due_at: string | null;
   start_at: string | null;
   confirmed: boolean;
+  optional: boolean;
   location: string | null;
   amount_cents: number | null;
   evidence: string | null;
@@ -141,8 +142,9 @@ export function normalizeItems(items: ExtractedItem[], roster: Roster, hints: Do
       ends_at: endsAt,
       all_day: allDay,
       due_at: dueAt,
-      start_at: kind === "task" ? startAtFor(dueAt, it.prep_days, it.category) : null,
+      start_at: kind === "task" ? startAtFor(dueAt) : null,
       confirmed: kind === "event" && it.confirmed === true,
+      optional: !(kind === "event" && it.confirmed === true) && (it.optional === true || looksOptional({ title, details: it.details, category: it.category })),
       location: clip(it.location, 200),
       amount_cents: amount,
       evidence: clip(it.evidence, 600),

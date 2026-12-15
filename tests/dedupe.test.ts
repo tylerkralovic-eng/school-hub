@@ -43,3 +43,38 @@ describe("smarter duplicates", () => {
     expect(groups).toHaveLength(2);
   });
 });
+
+describe("the same party, told five ways (Dec 2026)", () => {
+  const kid = { child_id: "everley", school_id: "frey", category: "activity" };
+  const at = (d: string, t: string | null) => zonedToUtc(d, t, tz);
+  const weekly = { id: "w", kind: "event", title: "1st Grade Holiday Party", starts_at: at("2026-12-16", "08:15"), ends_at: at("2026-12-16", "09:15"), all_day: false, due_at: null, ...kid };
+  const chatAllDay = { id: "c1", kind: "event", title: "Class Christmas party – Mrs. Parrish's class", starts_at: at("2026-12-16", null), ends_at: null, all_day: true, due_at: null, ...kid };
+  const chatTimed = { id: "c2", kind: "event", title: "Class party", starts_at: at("2026-12-16", "08:15"), ends_at: at("2026-12-16", "09:15"), all_day: false, due_at: null, ...kid };
+
+  it("matches the group-chat repeats to the weekly-update party", () => {
+    expect(findDuplicate(chatAllDay, [weekly], tz)).toBe("w");
+    expect(findDuplicate(chatTimed, [weekly], tz)).toBe("w");
+  });
+
+  it("Pre-K: book exchange & Christmas party = Christmas PJ party at the same time", () => {
+    const a = { id: "a", kind: "event", title: "Class book exchange & Christmas party", starts_at: at("2026-12-18", "11:30"), ends_at: null, all_day: false, due_at: null, child_id: "adler", school_id: "sun", category: "activity" };
+    const b = { id: "b", kind: "event", title: "Christmas PJ party (brunch)", starts_at: at("2026-12-18", "11:30"), ends_at: at("2026-12-18", "12:15"), all_day: false, due_at: null, child_id: "adler", school_id: "sun", category: "activity" };
+    expect(findDuplicate(b, [a], tz)).toBe("a");
+  });
+
+  it("but not a different kid's party, another school's, or one at night", () => {
+    expect(findDuplicate({ ...chatTimed, child_id: "adler", school_id: "sun" }, [weekly], tz)).toBeNull();
+    expect(findDuplicate({ ...chatTimed, child_id: null, school_id: "sun" }, [weekly], tz)).toBeNull();
+    expect(findDuplicate({ ...chatTimed, title: "PTA holiday party", starts_at: at("2026-12-16", "18:30"), ends_at: null }, [weekly], tz)).toBeNull();
+    expect(similarity("Holiday party", "Winter holiday – no school")).toBe(0);
+  });
+
+  it("gift card asks in different words are one to-do", () => {
+    const t = (id: string, title: string, due: string | null) => ({ id, kind: "task", category: "teacher_request", title, starts_at: null, ends_at: null, due_at: due ? at(due, "23:59") : null, child_id: "everley", school_id: "frey" });
+    const first = t("g", "Send gift card for Mrs. Parrish's group gift", "2026-12-10");
+    expect(findDuplicate(t("x", "Contribute to class gift card collection", null), [first], tz)).toBe("g");
+    expect(findDuplicate(t("y", "Send gift card contribution (or Venmo/Zelle Allie)", "2026-12-11"), [first], tz)).toBe("g");
+    expect(findDuplicate(t("z", "Sign up to contribute to class holiday party", null), [first], tz)).toBeNull();
+    expect(findDuplicate(t("s", "Sign up for conference", null), [t("p", "Sign up to bring party supplies", null)], tz)).toBeNull();
+  });
+});
