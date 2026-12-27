@@ -5,6 +5,7 @@ import { syncAllGmail } from "@/lib/integrations/gmail-sync";
 import { autoApplyAllPending } from "@/lib/pipeline/auto";
 import { retryFailedDocuments } from "@/lib/pipeline/process";
 import { sendCheckinReminders } from "@/lib/server/checkin-job";
+import { alertAdmins, checkHealth, heartbeat } from "@/lib/server/health";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const maxDuration = 300;
@@ -34,6 +35,13 @@ export async function GET(req: Request) {
       console.error(`tick ${name} failed`, e);
       result[name] = { error: true };
     }
+  }
+  await heartbeat(db, "tick", !Object.values(result).some((r) => (r as { error?: boolean })?.error), result).catch(() => null);
+  // Anything broken → push to the admins' phones (once, then every 12h while it lasts).
+  try {
+    result.alerts = await alertAdmins(db, await checkHealth(db));
+  } catch (e) {
+    console.error("tick health failed", e);
   }
   return NextResponse.json(result);
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { Child, Family, FamilyMember, School } from "@/lib/types";
 
@@ -46,6 +47,11 @@ export const requireFamily = cache(async (): Promise<FamilyContext> => {
     supabase.from("schools").select("*").eq("family_id", familyId).order("created_at"),
     supabase.from("gmail_connections").select("google_email").eq("family_id", familyId).eq("user_id", user.id),
   ]);
+
+  // "Last seen" for the admin monitor: at most one write an hour per parent.
+  if (!membership.last_seen_at || Date.now() - new Date(membership.last_seen_at).getTime() > 3600_000) {
+    void createAdminClient().from("family_members").update({ last_seen_at: new Date().toISOString() }).eq("family_id", familyId).eq("user_id", user.id).then(() => null);
+  }
 
   const { families, ...me } = membership;
   return {

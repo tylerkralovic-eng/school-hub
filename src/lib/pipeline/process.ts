@@ -141,8 +141,10 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
   // Found by the opt-in appointment search: keep only appointments, and no medical detail.
   const apptScan = doc.platform_key === APPOINTMENT_SCAN;
   let extraction;
+  const usage: { model: string; input: number; output: number; cacheWrite: number; cacheRead: number }[] = [];
   try {
     extraction = await extract({
+      onUsage: (u) => usage.push(u),
       text: doc.text_content,
       files,
       channel: doc.channel,
@@ -155,7 +157,9 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
       hint: { childName: hintChild?.first_name, schoolName: hintSchool?.name },
       ...(apptScan ? { focus: "appointments" as const } : {}),
     });
+    await recordUsage(db, doc.family_id, doc.id, usage);
   } catch (e) {
+    await recordUsage(db, doc.family_id, doc.id, usage);
     console.error("extraction failed", documentId, e instanceof Error ? e.message : e);
     return fail(e instanceof ExtractionError ? e.userMessage : "Something went wrong reading this document. Please retry.");
   }
@@ -362,4 +366,13 @@ export async function retryFailedDocuments(db: Db) {
     retried++;
   }
   return { retried };
+}
+
+/** What each AI read cost (for the admin monitor). Never blocks processing. */
+async function recordUsage(db: Db, familyId: string, documentId: string, usage: { model: string; input: number; output: number; cacheWrite: number; cacheRead: number }[]) {
+  if (!usage.length) return;
+  await db
+    .from("ai_usage")
+    .insert(usage.map((u) => ({ family_id: familyId, document_id: documentId, model: u.model, input_tokens: u.input, output_tokens: u.output, cache_write_tokens: u.cacheWrite, cache_read_tokens: u.cacheRead })))
+    .then(({ error }) => error && console.error("ai_usage insert failed", error.message));
 }

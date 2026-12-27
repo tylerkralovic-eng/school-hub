@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icon";
 import { Card, ChildAvatar, PageTitle, SectionHeader } from "@/components/ui";
 import { requireFamily } from "@/lib/server/context";
+import { isAdmin } from "@/lib/server/health";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = { title: "Family · Involved" };
 
@@ -19,7 +21,10 @@ const Row = ({ href, icon, label, meta }: { href: string; icon: IconName; label:
 /** Family: the kids, the family routines, and everything account-related. */
 export default async function FamilyPage() {
   const ctx = await requireFamily();
-  const { data: gmail } = await ctx.supabase.from("gmail_connections").select("id").eq("family_id", ctx.family.id);
+  const [{ data: gmail }, admin] = await Promise.all([
+    ctx.supabase.from("gmail_connections").select("id").eq("family_id", ctx.family.id),
+    isAdmin(createAdminClient(), ctx.userId),
+  ]);
   const schoolName = (id: string | null) => ctx.schools.find((s) => s.id === id)?.name;
 
   return (
@@ -62,6 +67,7 @@ export default async function FamilyPage() {
         <SectionHeader title="Account" />
         <Card className="divide-y divide-line">
           <Row href="/settings" icon="gear" label="Settings" meta={ctx.me.display_name} />
+          {admin && <Row href="/admin" icon="chart" label="Monitor (admin)" />}
         </Card>
       </section>
     </div>

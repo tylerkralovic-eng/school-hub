@@ -23,7 +23,47 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "app_secrets": {
+            "ai_usage": {
+                  Row: {
+                    "cache_read_tokens": number,"cache_write_tokens": number,"created_at": string,"document_id": string | null,"family_id": string,"id": number,"input_tokens": number,"model": string,"output_tokens": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"created_at"?: string,"document_id"?: string | null,"family_id": string,"id"?: never,"input_tokens"?: number,"model": string,"output_tokens"?: number
+                  }
+                  Update: {
+                    "cache_read_tokens"?: number,"cache_write_tokens"?: number,"created_at"?: string,"document_id"?: string | null,"family_id"?: string,"id"?: never,"input_tokens"?: number,"model"?: string,"output_tokens"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "source_documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_usage_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_admins": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"app_secrets": {
                   Row: {
                     "created_at": string,"key": string,"value": string
                   }
@@ -249,14 +289,14 @@ isOneToOne: false
                   ]
                 },"family_members": {
                   Row: {
-                    "created_at": string,"digest_enabled": boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string,"work_email": string | null
+                    "created_at": string,"digest_enabled": boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on": string | null,"last_seen_at": string | null,"role": Database["public"]['Enums']["member_role"],"user_id": string,"work_email": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"digest_enabled"?: boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string,"work_email"?: string | null
+                    "created_at"?: string,"digest_enabled"?: boolean,"display_name": string,"email": string,"family_id": string,"last_digest_on"?: string | null,"last_seen_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id": string,"work_email"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"digest_enabled"?: boolean,"display_name"?: string,"email"?: string,"family_id"?: string,"last_digest_on"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string,"work_email"?: string | null
+                    "created_at"?: string,"digest_enabled"?: boolean,"display_name"?: string,"email"?: string,"family_id"?: string,"last_digest_on"?: string | null,"last_seen_at"?: string | null,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string,"work_email"?: string | null
                   }
                   Relationships: [
                     {
@@ -560,6 +600,34 @@ isOneToOne: false
       referencedRelation: "items"
       referencedColumns: ["id"]
     }
+                  ]
+                },"ops_alerts": {
+                  Row: {
+                    "first_at": string,"key": string,"last_seen_at": string,"last_sent_at": string | null,"message": string,"resolved_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "first_at"?: string,"key": string,"last_seen_at"?: string,"last_sent_at"?: string | null,"message": string,"resolved_at"?: string | null
+                  }
+                  Update: {
+                    "first_at"?: string,"key"?: string,"last_seen_at"?: string,"last_sent_at"?: string | null,"message"?: string,"resolved_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"ops_heartbeats": {
+                  Row: {
+                    "job": string,"last_ok_at": string | null,"last_run_at": string,"result": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "job": string,"last_ok_at"?: string | null,"last_run_at"?: string,"result"?: Json | null
+                  }
+                  Update: {
+                    "job"?: string,"last_ok_at"?: string | null,"last_run_at"?: string,"result"?: Json | null
+                  }
+                  Relationships: [
+                    
                   ]
                 },"push_subscriptions": {
                   Row: {

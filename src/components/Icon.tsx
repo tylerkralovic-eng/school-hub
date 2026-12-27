@@ -70,6 +70,7 @@ const paths: Record<string, React.ReactNode> = {
   shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   star: <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />,
+  chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
   gear: (
     <>
       <circle cx="12" cy="12" r="3" />
