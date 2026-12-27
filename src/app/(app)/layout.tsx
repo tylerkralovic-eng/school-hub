@@ -34,7 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="truncate">TEST FAMILY · separate from your real family</span>
           {ctx.me.role === "owner" && (
             <form action={resetSandbox}>
-              <ConfirmButton message="Wipe this test family and run setup again?" className="rounded-full bg-white/20 px-2.5 py-0.5 font-bold">Reset</ConfirmButton>
+              <ConfirmButton message="Wipe this test family and its login, so you can sign up again as a brand-new user?" className="rounded-full bg-white/20 px-2.5 py-0.5 font-bold">Reset</ConfirmButton>
             </form>
           )}
         </div>

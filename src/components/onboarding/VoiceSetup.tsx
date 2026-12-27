@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { resetSandbox } from "@/app/actions/data";
+import { ConfirmButton } from "@/components/ActionForm";
 import { beginSetup, finishSetup, researchOne, saveFamily, understandFamily, type SetupResult } from "@/app/actions/onboarding";
 import { TrackingSetup } from "@/components/behavior/TrackingSetup";
 import { BrandMark } from "@/components/BrandLogo";
@@ -23,6 +25,7 @@ export function VoiceSetup(props: {
   gmailEmail: string | null;
   gmailNote: string | null;
   kidNames: string[];
+  sandbox: boolean;
 }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>(props.start);
@@ -110,6 +113,11 @@ export function VoiceSetup(props: {
   const header = (
     <header className="flex items-center gap-3 px-6 pt-[max(env(safe-area-inset-top),16px)]">
       <BrandMark size={30} title="Involved" />
+      {props.sandbox && (
+        <form action={resetSandbox}>
+          <ConfirmButton message="Wipe this test account so you can sign up again as a brand-new user?" className="rounded-full bg-sky-600 px-2.5 py-1 text-xs font-bold text-white">Test · Start over</ConfirmButton>
+        </form>
+      )}
       {(stage === "family" || stage === "confirm" || stage === "points") && (
         <div className="flex flex-1 justify-end gap-1.5" aria-label={`Step ${stage === "points" ? 3 : 2} of 3`}>
           {[0, 1, 2].map((i) => <span key={i} className={`h-1.5 w-8 rounded-full ${i <= (stage === "points" ? 2 : 1) ? "bg-forest" : "bg-mist"}`} />)}

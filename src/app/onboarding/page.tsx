@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { VoiceSetup } from "@/components/onboarding/VoiceSetup";
 import { features } from "@/lib/env";
+import { isSandboxEmail } from "@/lib/sandbox";
 import { isSetupPending } from "@/lib/onboarding/setup";
 import { getUser } from "@/lib/server/context";
 
@@ -36,5 +37,5 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     start = gmail && gmail !== "connected" && !gmailEmail && features.gmail() ? "email" : kidNames.length ? "points" : "family";
   }
   const note = gmail && gmail !== "connected" ? GMAIL_NOTES[gmail] ?? GMAIL_NOTES.error : null;
-  return <VoiceSetup start={start} gmailReady={features.gmail()} gmailEmail={gmailEmail} gmailNote={note} kidNames={kidNames} />;
+  return <VoiceSetup start={start} gmailReady={features.gmail()} gmailEmail={gmailEmail} gmailNote={note} kidNames={kidNames} sandbox={isSandboxEmail(user.email)} />;
 }

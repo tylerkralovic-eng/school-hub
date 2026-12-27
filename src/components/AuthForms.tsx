@@ -28,14 +28,14 @@ export function SignInForm({ next, linkError }: { next?: string; linkError?: boo
   );
 }
 
-export function SignUpForm({ next }: { next?: string }) {
+export function SignUpForm({ next, email }: { next?: string; email?: string }) {
   const [state, action] = useActionState(signUp, undefined);
   if (state?.ok) return <Notice tone="ok" title="Almost there">{state.ok}</Notice>;
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="next" value={next ?? "/"} />
       <Field label="Email" htmlFor="email">
-        <input id="email" name="email" type="email" autoComplete="email" required className={inputClass} />
+        <input id="email" name="email" type="email" autoComplete="email" required defaultValue={email} className={inputClass} />
       </Field>
       <Field label="Password" htmlFor="password" hint="At least 10 characters with upper- and lowercase letters and a number.">
         <input id="password" name="password" type="password" autoComplete="new-password" required minLength={10} className={inputClass} />

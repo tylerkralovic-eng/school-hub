@@ -104,6 +104,23 @@ await step("Morgan joins from the invite link", async () => {
   assert(await m.getByRole("radio", { name: /Adler/ }).isVisible(), "Morgan doesn't see the family");
 });
 
+await step("test accounts: Start over wipes the login, so the same email signs up as a new user", async () => {
+  const t = await newPhone();
+  const email = `sam+test${uid()}@e2e.local`;
+  await signUp(t, email);
+  await t.waitForURL("**/onboarding");
+  await t.getByRole("button", { name: "Continue" }).click();
+  await t.getByRole("heading", { name: "Tell me about your family." }).waitFor();
+  t.once("dialog", (d) => d.accept());
+  await t.getByRole("button", { name: "Test · Start over" }).click();
+  await t.waitForURL("**/signup**");
+  await t.getByText("Test account wiped").waitFor();
+  assert((await t.getByLabel("Email").inputValue()) === email, "email not prefilled");
+  await signUp(t, email);
+  await t.waitForURL("**/onboarding");
+  await t.getByRole("heading", { name: "Let's set up your family" }).waitFor();
+});
+
 await step("no page errors", async () => assert(p.errors.length === 0, p.errors.join(" | ")));
 await browser.close();
 done();
