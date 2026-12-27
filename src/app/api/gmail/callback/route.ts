@@ -8,15 +8,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  const jar = await cookies();
+  const home = jar.get("sh_gmail_next")?.value === "onboarding" ? "/onboarding" : "/connections";
   const back = (q: string) => {
-    const res = NextResponse.redirect(new URL(`/connections?gmail=${q}`, url.origin));
+    const res = NextResponse.redirect(new URL(`${home}?gmail=${q}`, url.origin));
     res.cookies.delete({ name: "sh_gmail_state", path: "/api/gmail" });
+    res.cookies.delete({ name: "sh_gmail_next", path: "/api/gmail" });
     return res;
   };
   const { supabase, user } = await getUser();
   if (!user) return NextResponse.redirect(new URL("/login", url.origin));
 
-  const expected = (await cookies()).get("sh_gmail_state")?.value ?? "";
+  const expected = jar.get("sh_gmail_state")?.value ?? "";
   const got = url.searchParams.get("state") ?? "";
   if (!expected || expected.length !== got.length || !timingSafeEqual(Buffer.from(expected), Buffer.from(got))) return back("state_mismatch");
   if (url.searchParams.get("error")) return back("denied");

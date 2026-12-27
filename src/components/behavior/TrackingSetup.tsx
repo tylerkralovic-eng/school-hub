@@ -4,29 +4,28 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveTracking, understandTracking } from "@/app/actions/behavior";
 import { Mark } from "@/components/behavior/Mark";
-import { MicIcon } from "@/components/onboarding/MicIcon";
-import { Typewriter } from "@/components/onboarding/Typewriter";
-import { useVoice } from "@/components/onboarding/useVoice";
-import { buttonClass, inputClass } from "@/components/ui";
+import { VoicePrompt } from "@/components/onboarding/VoicePrompt";
+import { buttonClass } from "@/components/ui";
 import type { ParsedSystem } from "@/lib/behavior-ai";
 import { POINT_MAX, POINT_MIN, RUBRIC, TIER_LABEL, clampPoints, countPointsMap, formatPoints } from "@/lib/behavior";
 
 const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) & 255) * 0.299 + ((n >> 8) & 255) * 0.587 + (n & 255) * 0.114 > 200; };
 
-export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
+export function TrackingSetup({ kidNames, eyebrow, onSaved, onSkip, fill = true }: { kidNames: string[]; eyebrow?: string; onSaved?: () => void; onSkip?: () => void; fill?: boolean }) {
   const router = useRouter();
-  const voice = useVoice();
   const [text, setText] = useState("");
   const [systems, setSystems] = useState<ParsedSystem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [balanced, setBalanced] = useState(false);
   const names = kidNames.length > 1 ? `${kidNames.slice(0, -1).join(", ")} and ${kidNames.at(-1)}` : kidNames[0];
-  const question = `How do ${names}'s ${kidNames.length > 1 ? "schools" : "school"} track how the day went? Tell me like you'd tell a friend — colors, stars, Skittles, what's best and worst. Pick-up times help too.`;
+  const question = `How do ${names}'s ${kidNames.length > 1 ? "teachers" : "teacher"} let you know how the day went?`;
+  const hint = `Colors, stars, a clip chart, tokens — say what's best and worst, like: “Ava gets a smiley face each day. Green is great, yellow is a warning, red means trouble. Pick-up is at 2:45.”`;
 
-  const understand = () => start(async () => {
+  const understand = (said: string) => start(async () => {
     setError(null);
-    const r = await understandTracking(text);
+    setText(said);
+    const r = await understandTracking(said);
     if (r.error) setError(r.error);
     else {
       setSystems(r.systems!);
@@ -37,36 +36,19 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
 
   const save = () => start(async () => {
     const r = await saveTracking(systems!.map((s) => ({ child_id: s.child_id, name: s.name, kind: s.kind, levels: s.levels, count_max: s.count_max, count_unit: s.count_unit, check_in_time: s.check_in_time, count_points: s.count_points })), text);
-    if (r.error) setError(r.error); else router.push("/points?setup=done");
+    if (r.error) setError(r.error); else if (onSaved) onSaved(); else router.push("/points?setup=done");
   });
 
   const update = (i: number, patch: Partial<ParsedSystem>) => setSystems((ss) => ss!.map((s, j) => (j === i ? { ...s, ...patch } : s)));
 
-  return (
-    <div className="space-y-4">
-      <div className="max-w-[92%] rounded-2xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed">
-        <Typewriter text={question} />
-      </div>
+  if (!systems)
+    return <VoicePrompt eyebrow={eyebrow} question={question} hint={hint} onSubmit={understand} busy={pending} busyText="Working out the points…" error={error} minLength={10} skipLabel="We don't have one — skip" onSkip={onSkip} initial={text} fill={fill} />;
 
-      {!systems ? (
+  return (
+    <div className={`space-y-4 ${fill ? "px-6 pt-6" : ""}`}>
         <div className="space-y-3">
-          <div className="relative">
-            <label htmlFor="desc" className="sr-only">How the schools track behavior</label>
-            <textarea id="desc" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={`e.g. “${kidNames[0] ?? "Everley"}'s school gives a star each day: white is normal, yellow means talked to a few times, red is bad, purple is a superb day. Pick-up at 2:30.”`} className={`${inputClass} pb-16 leading-relaxed`} />
-            {voice.canListen && (
-              <button type="button" onClick={() => { const before = text ? text.trimEnd() + " " : ""; voice.listen((t) => setText(before + t)); }} aria-label={voice.listening ? "Stop listening" : "Say it"} className={`absolute bottom-3 right-3 flex h-12 w-12 items-center justify-center rounded-full text-white ${voice.listening ? "animate-pulse bg-rose-500" : "bg-brand-600"}`}>
-                <MicIcon />
-              </button>
-            )}
-          </div>
-          {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-          <button type="button" disabled={pending || text.trim().length < 10} onClick={understand} className={`${buttonClass.primary} w-full !py-3.5 text-base`}>
-            {pending ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />Understanding…</> : "Set it up"}
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="max-w-[92%] rounded-2xl rounded-tl-lg bg-white px-4 py-3 text-[17px] leading-relaxed">Got it. Here&apos;s how I&apos;ll track {systems.length > 1 ? "them" : "it"} — change anything that&apos;s off.</div>
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight">Here&apos;s how I&apos;ll count it</h1>
+          <p className="text-[16px] text-muted">Change anything that&apos;s off.</p>
           {balanced && (
             <div className="rounded-2xl rounded-tl-lg border border-brand-200 bg-brand-50 px-4 py-3 text-[15px] leading-relaxed" role="note">
               <p><b>I balanced the points</b> so {systems.length > 1 ? "everyone earns them the same way, whatever their school uses" : "they work like-for-like with any future charts"}:</p>
@@ -117,7 +99,6 @@ export function TrackingSetup({ kidNames }: { kidNames: string[] }) {
             <button type="button" disabled={pending} onClick={save} className={`${buttonClass.primary} flex-1 !py-3.5 text-base`}>{pending ? "Saving…" : "Looks right — start tracking"}</button>
           </div>
         </div>
-      )}
     </div>
   );
 }

@@ -19,7 +19,8 @@ export const hasAi = () => Boolean(env.anthropicKey());
 const KEYS = PLATFORMS.map((p) => p.key) as [string, ...string[]];
 
 export const AnswerSchema = z.object({
-  me: z.string().nullable().describe("Parent's first name, if given"),
+  me: z.string().nullable().describe("The speaking parent's first name, if given"),
+  partner_name: z.string().nullable().describe("First name of another adult they say helps (partner, spouse, grandparent), if mentioned"),
   kids: z.array(z.object({
     first_name: z.string(),
     grade: z.string().nullable().describe("Normalized, e.g. 'Pre-K', 'Kindergarten', '2nd grade'"),

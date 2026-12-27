@@ -5,12 +5,15 @@ import { BottomNav, TopNav } from "@/components/AppNav";
 import { ChildFilterBar } from "@/components/ChildFilterBar";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Icon } from "@/components/Icon";
+import { redirect } from "next/navigation";
 import { features } from "@/lib/env";
+import { isSetupPending } from "@/lib/onboarding/setup";
 import { requireFamily } from "@/lib/server/context";
 import { getChildFilter } from "@/lib/server/filters";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireFamily();
+  if (isSetupPending(ctx.family.context) && ctx.me.role === "owner") redirect("/onboarding");
   const selected = await getChildFilter(ctx);
   const { count } = await ctx.supabase
     .from("extraction_candidates")

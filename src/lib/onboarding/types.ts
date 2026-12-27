@@ -1,4 +1,4 @@
-/** Shared shapes for the conversational onboarding (client + server). */
+/** Shared shapes for voice setup (client + server). */
 export interface KidDraft {
   first_name: string;
   grade: string | null;
@@ -15,47 +15,6 @@ export interface PlatformDraft {
 export interface InviteDraft {
   name: string | null;
   email: string;
-}
-
-export interface OnboardingState {
-  me: string | null;
-  kids: KidDraft[];
-  kidsAsked: boolean;
-  schoolAskedFor: string[]; // kid names already asked about
-  platforms: PlatformDraft[];
-  channelsMentioned: string[]; // generic: email, sms (school texts), etc.
-  platformsAsked: boolean;
-  painPoints: string | null;
-  painAsked: boolean;
-  invite: InviteDraft | null;
-  inviteAsked: boolean;
-  researchConsent: boolean | null;
-}
-
-export const emptyState = (): OnboardingState => ({
-  me: null,
-  kids: [],
-  kidsAsked: false,
-  schoolAskedFor: [],
-  platforms: [],
-  channelsMentioned: [],
-  platformsAsked: false,
-  painPoints: null,
-  painAsked: false,
-  invite: null,
-  inviteAsked: false,
-  researchConsent: null,
-});
-
-export type StepId = "me" | "kids" | `school:${string}` | "platforms" | "pain" | "invite" | "consent" | "done";
-
-export interface Question {
-  id: StepId;
-  text: string;
-  placeholder?: string;
-  chips?: { label: string; value: string }[];
-  multi?: boolean; // chips can be combined
-  optional?: boolean;
 }
 
 /** Research result for one school (from public websites). */
