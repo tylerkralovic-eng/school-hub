@@ -5,22 +5,18 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { env, features } from "@/lib/env";
-import { decryptSecret } from "@/lib/integrations/crypto";
-import { discoverSchoolSenders } from "@/lib/integrations/discover-ai";
-import { GmailAuthError, GmailProvider, accessTokenFor } from "@/lib/integrations/gmail";
 import { syncConnection } from "@/lib/integrations/gmail-sync";
-import { normalizePattern } from "@/lib/integrations/rules";
-import { aiUnderstand, hasAi, researchSchool } from "@/lib/onboarding/ai";
+import { aiUnderstand, hasAi } from "@/lib/onboarding/ai";
 import { parseFamily } from "@/lib/onboarding/parse";
 import { isSetupPending } from "@/lib/onboarding/setup";
-import type { KidDraft, SchoolResearch } from "@/lib/onboarding/types";
+import type { KidDraft } from "@/lib/onboarding/types";
 import { PLATFORMS } from "@/lib/platforms";
 import { isSandboxEmail } from "@/lib/sandbox";
 import { getUser } from "@/lib/server/context";
 import { escapeHtml, sendEmail } from "@/lib/server/email";
 import { importSchoolEvents } from "@/lib/server/school-import";
+import { scanInboxForSetup } from "@/lib/server/setup-scan";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { todayIn } from "@/lib/time";
 import { CHILD_COLORS } from "@/lib/types";
 
 /**
@@ -67,7 +63,7 @@ export async function beginSetup(timezone: string): Promise<{ error?: string }> 
   return {};
 }
 
-export interface FamilyDraft { me: string | null; partner: string | null; kids: KidDraft[] }
+export interface FamilyDraft { me: string | null; people: { name: string; relation: string | null }[]; kids: KidDraft[] }
 
 const FAMILY_Q = "Tell me about your family: your name, your kids, what grade they're in, and where they go to school.";
 
@@ -77,13 +73,17 @@ export async function understandFamily(answer: string): Promise<{ draft?: Family
   const a = answer.trim().slice(0, 3000);
   if (a.length < 3) return { error: "I didn't catch that — tap the mic and try again." };
   const ai = hasAi() ? await aiUnderstand(FAMILY_Q, a, []) : null;
+  const basic = parseFamily(a);
   const draft: FamilyDraft = ai?.kids.length
     ? {
-        me: ai.me?.slice(0, 40) ?? parseFamily(a).me,
-        partner: ai.partner_name?.slice(0, 40) ?? ai.invite?.name ?? null,
+        me: ai.me?.slice(0, 40) ?? basic.me,
+        people: [
+          ...(ai.partner_name ? [{ name: ai.partner_name.slice(0, 40), relation: "partner" }] : []),
+          ...ai.other_adults.slice(0, 5).map((o) => ({ name: o.name.slice(0, 40), relation: o.relation?.slice(0, 30) ?? null })),
+        ],
         kids: ai.kids.slice(0, 8).map((k) => ({ first_name: k.first_name.slice(0, 40), grade: k.grade?.slice(0, 30) ?? null, school: k.school?.slice(0, 160) ?? null, town: k.town?.slice(0, 80) ?? null })),
       }
-    : parseFamily(a);
+    : { me: basic.me, people: basic.partner ? [{ name: basic.partner, relation: "partner" }] : [], kids: basic.kids };
   if (!draft.kids.length) return { error: "I didn't hear any kids' names. Try something like “Ava is in 2nd grade at Lincoln Elementary.”" };
   return { draft };
 }
@@ -118,20 +118,9 @@ export async function saveFamily(plan: z.infer<typeof FamilyPlan>): Promise<{ er
     color: CHILD_COLORS[i % CHILD_COLORS.length],
   })));
   if (error) return { error: "Couldn't save your kids. Please try again." };
+  // Start reading school email now, while the parent answers the rest.
+  after(() => scanInboxForSetup(family.id, user.id));
   return { schools };
-}
-
-/** Looks up one school online (official site, calendar, email domain). Rate-limited per user. */
-export async function researchOne(school: string, town: string | null, grade: string | null, timezone: string): Promise<SchoolResearch> {
-  const { user } = await setupUser();
-  const db = createAdminClient();
-  const since = new Date(Date.now() - 86400_000).toISOString();
-  const { count } = await db.from("audit_events").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("action", "onboarding.research").gte("created_at", since);
-  if ((count ?? 0) >= 8) return { query: school, found: false, official_name: null, town, district: null, website: null, calendar_url: null, email_domains: [], platforms: [], events: [], note: "Lookup limit reached for today." };
-  await db.from("audit_events").insert({ user_id: user.id, action: "onboarding.research", target: school.slice(0, 120) });
-  let tz = "America/New_York";
-  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }); tz = timezone; } catch {}
-  return researchSchool({ school: school.slice(0, 160), town: town?.slice(0, 80) ?? null, grade: grade?.slice(0, 30) ?? null, today: todayIn(tz) });
 }
 
 const Research = z.object({
@@ -146,10 +135,10 @@ const Research = z.object({
   events: z.array(z.object({ title: z.string().max(200), date: z.string(), end_date: z.string().nullable(), category: z.enum(["closure", "early_dismissal", "activity", "general"]), evidence: z.string().max(400) })).max(60).catch([]),
 });
 
-export interface SetupResult { added: number; senders: number; gmail: string | null; inviteLink?: string; inviteSent?: boolean }
+export interface SetupResult { added: number; gmail: string | null; invites: { name: string | null; email: string; link: string; sent: boolean }[] }
 
 /** Step 4: school calendars + school senders from the inbox + invite, then the family goes live. */
-export async function finishSetup(input: { research: z.input<typeof Research>[]; inviteEmail: string | null }): Promise<{ error?: string; result?: SetupResult }> {
+export async function finishSetup(input: { research: z.input<typeof Research>[]; people: { name: string | null; email: string }[] }): Promise<{ error?: string; result?: SetupResult }> {
   const { supabase, user, family } = await pendingFamily();
   const db = createAdminClient();
   const [{ data: kids }, { data: schools }, { data: conn }] = await Promise.all([
@@ -187,55 +176,42 @@ export async function finishSetup(input: { research: z.input<typeof Research>[];
     }
   }
 
-  // Gmail: find who sends school mail (From + Subject only) and start reading it.
-  if (conn && conn.status === "connected") {
-    try {
-      const { data: secret } = await db.from("integration_secrets").select("ciphertext").eq("kind", "gmail").eq("owner_ref", conn.id).single();
-      if (!secret) throw new GmailAuthError("missing token");
-      const provider = new GmailProvider(await accessTokenFor(decryptSecret(secret.ciphertext)));
-      const found = await discoverSchoolSenders(provider, {
-        kids: kids.map((k) => ({ first_name: k.first_name, school: schools?.find((s) => s.id === k.school_id)?.name ?? null })),
-        existingPatterns: rules.map((r) => r.pattern),
-      });
-      for (const s of found.suggestions) {
-        const pattern = normalizePattern(s.pattern);
-        if (!pattern || ["@gmail.com", "@yahoo.com", "@outlook.com", "@hotmail.com", "@icloud.com", "@aol.com"].includes(pattern)) continue;
-        const child = kids.find((k) => s.child_name && same(k.first_name, s.child_name));
-        rules.push({ family_id: family.id, pattern, platform_key: PLATFORMS.some((p) => p.key === s.platform_key) ? s.platform_key : null, child_id: child?.id ?? null, school_id: child?.school_id ?? null });
-      }
-    } catch (e) {
-      if (e instanceof GmailAuthError) await db.from("gmail_connections").update({ status: "error", last_error: "Google access expired or was revoked. Reconnect Gmail." }).eq("id", conn.id);
-      else console.error("setup discover failed", e instanceof Error ? e.message : e);
-    }
-  }
   const seen = new Set<string>();
   const uniqueRules = rules.filter((r) => !seen.has(r.pattern.toLowerCase()) && seen.add(r.pattern.toLowerCase()));
   if (uniqueRules.length) await supabase.from("sender_rules").upsert(uniqueRules, { onConflict: "family_id,pattern", ignoreDuplicates: true });
   for (const key of [...new Set(uniqueRules.map((r) => r.platform_key).filter(Boolean) as string[])])
     await supabase.from("family_platforms").upsert({ family_id: family.id, platform_key: key, notification_channels: ["email"] }, { onConflict: "family_id,platform_key", ignoreDuplicates: true });
 
-  // Invite the other parent.
-  let inviteLink: string | undefined;
-  let inviteSent = false;
-  const email = z.string().trim().toLowerCase().email().safeParse(input.inviteEmail ?? "");
-  if (email.success && email.data !== (user.email ?? "").toLowerCase()) {
+  // Invite the other grown-ups.
+  const invites: { name: string | null; email: string; link: string; sent: boolean }[] = [];
+  const { data: meRow } = await supabase.from("family_members").select("display_name").eq("family_id", family.id).eq("user_id", user.id).single();
+  const who = meRow?.display_name ?? "Your family";
+  for (const person of input.people.slice(0, 6)) {
+    const email = z.string().trim().toLowerCase().email().safeParse(person.email);
+    if (!email.success || email.data === (user.email ?? "").toLowerCase() || invites.some((i) => i.email === email.data)) continue;
     const token = randomBytes(24).toString("base64url");
     const { error } = await supabase.from("family_invites").insert({ family_id: family.id, email: email.data, token_hash: createHash("sha256").update(token).digest("hex"), invited_by: user.id });
-    if (!error) {
-      inviteLink = `${env.appUrl()}/invite/${token}`;
-      const { data: me } = await supabase.from("family_members").select("display_name").eq("family_id", family.id).eq("user_id", user.id).single();
-      const who = me?.display_name ?? "Your partner";
-      if (features.email())
-        inviteSent = await sendEmail(email.data, `${who} invited you to ${family.name} on Involved`, `${who} set up Involved for your family and invited you.\n\nJoin: ${inviteLink}\n\nThis link expires in 7 days.`, `<p>${escapeHtml(who)} set up Involved for your family and invited you.</p><p><a href="${inviteLink}">Join ${escapeHtml(family.name)}</a></p><p>This link expires in 7 days.</p>`);
-    }
+    if (error) continue;
+    const link = `${env.appUrl()}/invite/${token}`;
+    const name = person.name?.trim().slice(0, 40) || null;
+    const sent = features.email()
+      ? await sendEmail(email.data, `${who} invited you to ${family.name} on Involved`, `${name ? `Hi ${name}, ` : ""}${who} set up Involved to keep track of the kids' school stuff and invited you.\n\nJoin: ${link}\n\nThis link expires in 7 days.`, `<p>${name ? `Hi ${escapeHtml(name)}, ` : ""}${escapeHtml(who)} set up Involved to keep track of the kids' school stuff and invited you.</p><p><a href="${link}">Join ${escapeHtml(family.name)}</a></p><p>This link expires in 7 days.</p>`)
+      : false;
+    invites.push({ name, email: email.data, link, sent });
   }
 
   await db.from("families").update({ context: { onboarded_at: new Date().toISOString(), setup: "voice" } }).eq("id", family.id);
-  await db.from("audit_events").insert({ family_id: family.id, user_id: user.id, action: "onboarding.completed", metadata: { kids: kids.length, schools: schools?.length ?? 0, events: added, senders: uniqueRules.length, gmail: Boolean(conn) } });
+  await db.from("audit_events").insert({ family_id: family.id, user_id: user.id, action: "onboarding.completed", metadata: { kids: kids.length, schools: schools?.length ?? 0, events: added, school_rules: uniqueRules.length, gmail: Boolean(conn), invites: invites.length } });
 
-  // Read the inbox after answering, so "You're live" shows right away.
-  if (conn && uniqueRules.length) after(async () => {
-    try { await syncConnection(db, conn); } catch (e) { console.error("first sync failed", e instanceof Error ? e.message : e); }
+  // Once the setup scan is done, read again so the school email domains found online are covered too.
+  if (conn) after(async () => {
+    for (let i = 0; i < 40; i++) {
+      const { data: last } = await db.from("audit_events").select("metadata").eq("family_id", family.id).eq("action", "onboarding.inbox_scan").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if ((last?.metadata as { phase?: string } | null)?.phase !== "started") break;
+      await new Promise((ok) => setTimeout(ok, 5000));
+    }
+    const { data: fresh } = await db.from("gmail_connections").select("*").eq("id", conn.id).single();
+    if (fresh?.status === "connected") try { await syncConnection(db, fresh, undefined, { max: 30 }); } catch (e) { console.error("setup follow-up sync failed", e instanceof Error ? e.message : e); }
   });
-  return { result: { added, senders: uniqueRules.length, gmail: conn?.google_email ?? null, inviteLink, inviteSent } };
+  return { result: { added, gmail: conn?.status === "connected" ? conn.google_email : null, invites } };
 }

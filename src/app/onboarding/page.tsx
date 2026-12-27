@@ -12,7 +12,7 @@ const GMAIL_NOTES: Record<string, string> = {
   denied: "Google didn't connect. You can try again, or skip and add it later.",
   error: "Google didn't connect. Please try again.",
   state_mismatch: "That took a little long. Please try again.",
-  scope_missing: "Google needs the box for reading email checked. Please try again and leave it ticked.",
+  scope_missing: "The box that lets Involved read your email wasn't ticked, so nothing could come in. Tap Approve with Google again and tick it.",
   not_configured: "Email connection isn't available here yet. You can still set up.",
 };
 

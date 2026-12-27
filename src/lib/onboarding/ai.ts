@@ -20,7 +20,8 @@ const KEYS = PLATFORMS.map((p) => p.key) as [string, ...string[]];
 
 export const AnswerSchema = z.object({
   me: z.string().nullable().describe("The speaking parent's first name, if given"),
-  partner_name: z.string().nullable().describe("First name of another adult they say helps (partner, spouse, grandparent), if mentioned"),
+  partner_name: z.string().nullable().describe("First name of the other parent / partner / spouse, if mentioned"),
+  other_adults: z.array(z.object({ name: z.string(), relation: z.string().nullable().describe("e.g. grandma, nanny, sitter, aunt") })).describe("Other grown-ups they say help with the kids (not the partner), if mentioned"),
   kids: z.array(z.object({
     first_name: z.string(),
     grade: z.string().nullable().describe("Normalized, e.g. 'Pre-K', 'Kindergarten', '2nd grade'"),
@@ -101,7 +102,11 @@ function lastJson(text: string): unknown {
 export async function researchSchool(input: { school: string; town: string | null; grade: string | null; today: string }): Promise<SchoolResearch> {
   const base: SchoolResearch = { query: input.school, found: false, official_name: null, town: input.town, district: null, website: null, calendar_url: null, email_domains: [], platforms: [], events: [], note: null };
   if (!hasAi()) {
-    if (env.testMode()) return testResearch(input);
+    if (env.testMode()) {
+      const slow = Number(process.env.SCHOOLHUB_TEST_RESEARCH_DELAY_MS ?? 0); // e2e: prove a slow lookup doesn't block setup
+      if (slow > 0) await new Promise((ok) => setTimeout(ok, Math.min(slow, 60_000)));
+      return testResearch(input);
+    }
     return { ...base, note: "Online lookup isn't available yet (AI not configured)." };
   }
   const messages: Anthropic.Beta.BetaMessageParam[] = [

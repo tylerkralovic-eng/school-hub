@@ -39,10 +39,40 @@ await step("one answer → kids, grades, schools (looked up meanwhile) → confi
   assert((await p.getByLabel("Your name").inputValue()) === "Tyler", "parent name");
   assert((await p.getByLabel("Everley's school").inputValue()) === "Maple Elementary", "Everley's school");
   assert((await p.getByLabel("Adler's grade").inputValue()) === "Pre-K", "Adler's grade");
+  if (process.env.SLOW_LOOKUP) {
+    // The school lookup is still running: fixing a name and moving on must not wait for it.
+    assert(await p.getByText(/Looking up Maple Elementary/).isVisible(), "lookup should still be running");
+    await p.getByLabel("Adler's grade").fill("Pre-K");
+    const t0 = Date.now();
+    await p.getByRole("button", { name: "Yes, that's us" }).click();
+    await p.getByRole("heading", { name: "Who else should get updates?" }).waitFor({ timeout: 5000 });
+    console.log(`     (moved on in ${((Date.now() - t0) / 1000).toFixed(1)}s while the lookup was still running)`);
+    await p.getByRole("button", { name: "Just me" }).click();
+    await p.getByRole("heading", { name: /teachers let you know/ }).waitFor();
+    await p.getByRole("button", { name: "Type instead" }).click();
+    await p.getByLabel("Your answer").fill("Everley gets a smiley face each day: green is great, yellow is a warning, red means trouble.");
+    await p.getByRole("button", { name: "Done" }).click();
+    await p.getByRole("heading", { name: "Here's how I'll count it" }).waitFor({ timeout: 5000 });
+    console.log("     (points understood while the lookup was still running)");
+    await browser.close();
+    done(); // this mode only checks the slow-lookup path
+  }
   await p.getByText(/Found \[Test\] Maple Elementary/).waitFor({ timeout: 30000 });
-  await p.getByLabel("Morgan's email, to share everything").fill(morganEmail);
   await p.screenshot({ path: SHOTS + "/setup-3-confirm.png", fullPage: true });
   await p.getByRole("button", { name: "Yes, that's us" }).click();
+});
+
+await step("asks who else should get updates (partner from the spoken answer is already listed)", async () => {
+  await p.getByRole("heading", { name: "Who else should get updates?" }).waitFor();
+  assert((await p.getByLabel("Person 1 name").inputValue()) === "Morgan", "partner not prefilled");
+  await p.getByRole("button", { name: "Invite them" }).or(p.getByRole("button", { name: "Continue" })).first().click();
+  await p.getByText("Add Morgan's email, or remove them.").waitFor();
+  await p.getByLabel("Morgan's email").fill(morganEmail);
+  await p.getByRole("button", { name: "Add someone" }).click();
+  await p.getByLabel("Person 2 name").fill("Grandma Sue");
+  await p.getByLabel("Grandma Sue's email").fill(`sue-${uid()}@e2e.local`);
+  await p.screenshot({ path: SHOTS + "/setup-3b-people.png", fullPage: true });
+  await p.getByRole("button", { name: "Invite them" }).click();
 });
 
 await step("points by voice, with something other than stars", async () => {
@@ -56,9 +86,9 @@ await step("points by voice, with something other than stars", async () => {
 await step("live within seconds, with an invite link", async () => {
   await p.getByRole("heading", { name: "You're live!" }).waitFor({ timeout: 60000 });
   assert(await p.getByText(/3 school dates are already on your calendar/).isVisible(), "school dates missing");
-  await p.getByRole("button", { name: "Share invite link" }).waitFor();
+  await p.getByLabel("Invitation link for Grandma Sue").waitFor();
   await p.screenshot({ path: SHOTS + "/setup-5-live.png", fullPage: true });
-  inviteLink = await p.getByLabel("Invitation link").inputValue();
+  inviteLink = await p.getByLabel("Invitation link for Morgan").inputValue();
   assert(inviteLink.includes("/invite/"), "no invite link");
   await p.getByRole("button", { name: "Open Involved" }).click();
   await p.waitForURL((u) => u.pathname === "/");

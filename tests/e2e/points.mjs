@@ -17,10 +17,11 @@ await step("family set up; Family tab leads to points", async () => {
 });
 
 await step("describe both systems in plain words → understood per child", async () => {
-  await p.getByLabel("How the schools track behavior").fill(
+  await p.getByRole("button", { name: "Type instead" }).click(); // the mic is the default; tests type
+  await p.getByLabel("Your answer").fill(
     "Everley's school tracks stars each day. Normal day is white star, yellow is had to be talked to a few times, red is bad, purple is superb day. Adler's tracks skittles. They leave school with 3 skittles as a treat unless they get in trouble. 3 is best, 0 is really bad.",
   );
-  await p.getByRole("button", { name: "Set it up" }).click();
+  await p.getByRole("button", { name: "Done" }).click();
   await p.getByRole("heading", { name: /Everley · Star chart/ }).waitFor({ timeout: 60000 });
   assert(await p.getByRole("heading", { name: /Adler · Skittles/ }).isVisible(), "Adler's system missing");
   // No points were given → balanced family rubric, explained, like-for-like across kids
@@ -77,7 +78,8 @@ await step("Home stays simple; Points tab has the details", async () => {
   await p.goto(BASE + "/");
   const checkin = p.getByRole("heading", { name: "How was school today?" });
   const week = p.getByRole("heading", { name: "This week" });
-  await checkin.or(week).first().waitFor();
+  const empty = p.getByText("Nothing here yet"); // weekends: no check-in, and this family has no school items
+  await checkin.or(week).or(empty).first().waitFor();
   assert(!(await p.getByText("How everyone's doing").count()), "detailed chart should not be on Home");
   await p.goto(BASE + `/points?month=${LM.month}`);
   await p.getByRole("heading", { name: "How everyone's doing" }).waitFor();

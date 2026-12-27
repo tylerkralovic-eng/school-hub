@@ -9,8 +9,9 @@ await step("family with points tracking", async () => {
   await signUp(p, `mtg-${uid()}@e2e.local`);
   await onboard(p, { family: "Meeting Family", kids: [["Everley", "2nd", "Frey Elementary"], ["Adler", "Pre-K", "Sunbrook"]] });
   await p.goto(BASE + "/points/setup");
-  await p.getByLabel("How the schools track behavior").fill("Everley's school tracks stars. Normal day is white, yellow talked to, red bad, purple superb. Adler keeps 3 skittles, 0 is bad.");
-  await p.getByRole("button", { name: "Set it up" }).click();
+  await p.getByRole("button", { name: "Type instead" }).click();
+  await p.getByLabel("Your answer").fill("Everley's school tracks stars. Normal day is white, yellow talked to, red bad, purple superb. Adler keeps 3 skittles, 0 is bad.");
+  await p.getByRole("button", { name: "Done" }).click();
   await p.getByRole("button", { name: "Looks right — start tracking" }).click();
   await p.waitForURL("**/points?setup=done");
   const ev = p.locator("section", { has: p.getByRole("heading", { name: "Everley" }) });

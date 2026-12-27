@@ -17,7 +17,7 @@ const MAX_PER_RUN = 15;
  * messages are keyed by Gmail id (origin_ref), so re-runs never duplicate.
  * Uses the service client; every query is scoped to conn.family_id.
  */
-export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider, opts: { apptDays?: number } = {}): Promise<{ fetched: number; created: number; status: string }> {
+export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider, opts: { apptDays?: number; max?: number } = {}): Promise<{ fetched: number; created: number; status: string }> {
   const now = new Date().toISOString();
   const familyId = conn.family_id;
   const { data: rules } = await db.from("sender_rules").select("pattern, platform_key, child_id, school_id").eq("family_id", familyId);
@@ -44,7 +44,7 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
     const ids = [...schoolIds, ...apptIds];
     const { data: seen } = await db.from("source_documents").select("origin_ref").eq("family_id", familyId).eq("channel", "gmail").in("origin_ref", ids.length ? ids.map((i) => `gmail:${i}`) : ["-"]);
     const seenSet = new Set((seen ?? []).map((s) => s.origin_ref));
-    const fresh = ids.filter((i) => !seenSet.has(`gmail:${i}`)).slice(0, opts.apptDays ? MAX_PER_RUN * 2 : MAX_PER_RUN);
+    const fresh = ids.filter((i) => !seenSet.has(`gmail:${i}`)).slice(0, opts.max ?? (opts.apptDays ? MAX_PER_RUN * 2 : MAX_PER_RUN));
 
     let created = 0;
     for (const id of fresh) {

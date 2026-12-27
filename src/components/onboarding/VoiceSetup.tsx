@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resetSandbox } from "@/app/actions/data";
 import { ConfirmButton } from "@/components/ActionForm";
-import { beginSetup, finishSetup, researchOne, saveFamily, understandFamily, type SetupResult } from "@/app/actions/onboarding";
+import { beginSetup, finishSetup, saveFamily, understandFamily, type SetupResult } from "@/app/actions/onboarding";
 import { TrackingSetup } from "@/components/behavior/TrackingSetup";
 import { BrandMark } from "@/components/BrandLogo";
 import { Icon } from "@/components/Icon";
@@ -13,7 +13,14 @@ import { VoicePrompt } from "@/components/onboarding/VoicePrompt";
 import { buttonClass, inputClass } from "@/components/ui";
 import type { KidDraft, SchoolResearch } from "@/lib/onboarding/types";
 
-type Stage = "email" | "family" | "confirm" | "points" | "finishing" | "live";
+type Stage = "email" | "family" | "confirm" | "people" | "points" | "finishing" | "live";
+type Person = { name: string; email: string; relation: string | null };
+
+/** School lookups go through a route so they run alongside everything else (server actions queue up). */
+async function research(school: string, town: string | null, grade: string | null): Promise<SchoolResearch | null> {
+  const res = await fetch("/api/setup/research", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ school, town, grade, tz: tz() }) });
+  return res.ok ? res.json() : null;
+}
 type Lookup = { school: string; status: "pending" | "done"; result?: SchoolResearch; promise: Promise<SchoolResearch | null> };
 
 const key = (s: string) => s.trim().toLowerCase();
@@ -33,14 +40,14 @@ export function VoiceSetup(props: {
   const [error, setError] = useState<string | null>(null);
   const [said, setSaid] = useState("");
   const [me, setMe] = useState("");
-  const [partner, setPartner] = useState<string | null>(null);
+  const [people, setPeople] = useState<Person[]>([]);
   const [kids, setKids] = useState<KidDraft[]>([]);
-  const [invite, setInvite] = useState("");
+  const [progress, setProgress] = useState<{ emails: number; items: number; scanning: boolean } | null>(null);
   const [kidNames, setKidNames] = useState(props.kidNames);
   const [lookups, setLookups] = useState<Record<string, Lookup>>({});
   const schoolIds = useRef<{ key: string; id: string }[]>([]);
   const [result, setResult] = useState<SetupResult | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   /** Look schools up while the parent keeps going (the answer is usually ready by the end). */
   function lookUp(list: KidDraft[]) {
@@ -49,7 +56,7 @@ export function VoiceSetup(props: {
       for (const k of list) {
         if (!k.school || next[key(k.school)]) continue;
         const school = k.school;
-        const promise = researchOne(school, k.town, k.grade, tz()).catch(() => null);
+        const promise = research(school, k.town, k.grade).catch(() => null);
         next[key(school)] = { school, status: "pending", promise };
         promise.then((r) => setLookups((cur) => (cur[key(school)] ? { ...cur, [key(school)]: { ...cur[key(school)], status: "done", result: r ?? undefined } } : cur)));
       }
@@ -74,7 +81,7 @@ export function VoiceSetup(props: {
     setBusy(false);
     if (r.error || !r.draft) { setError(r.error ?? "Sorry, I didn't catch that."); return; }
     setMe(r.draft.me ?? "");
-    setPartner(r.draft.partner);
+    setPeople((cur) => cur.length ? cur : r.draft!.people.map((x) => ({ name: x.name, email: "", relation: x.relation })));
     setKids(r.draft.kids);
     lookUp(r.draft.kids);
     setStage("confirm");
@@ -92,7 +99,8 @@ export function VoiceSetup(props: {
     schoolIds.current = r.schools ?? [];
     lookUp(clean); // schools typed in on this screen
     setKidNames(clean.map((k) => k.first_name));
-    setStage("points");
+    if (!people.length) setPeople([{ name: "", email: "", relation: null }]);
+    setStage("people");
   }
 
   async function finish() {
@@ -104,10 +112,35 @@ export function VoiceSetup(props: {
       const r = l ? (l.result ?? (await Promise.race([l.promise, new Promise<null>((ok) => setTimeout(() => ok(null), 45_000))]))) : null;
       if (r?.found) research.push({ ...r, school_id: s.id });
     }
-    const r = await finishSetup({ research, inviteEmail: invite.trim() || null }).catch(() => ({ error: "Something went wrong finishing up. Please try again." }) as { error: string; result?: SetupResult });
+    const invitees = people.filter((x) => x.email.trim()).map((x) => ({ name: x.name.trim() || null, email: x.email.trim() }));
+    const r = await finishSetup({ research, people: invitees }).catch(() => ({ error: "Something went wrong finishing up. Please try again." }) as { error: string; result?: SetupResult });
     if (r.error || !r.result) { setError(r.error ?? "Please try again."); setStage("points"); return; }
     setResult(r.result);
     setStage("live");
+  }
+
+  const step = stage === "points" ? 3 : stage === "people" ? 2 : 1;
+
+  // While the inbox is read (it started when the kids were saved), show it filling up.
+  useEffect(() => {
+    if (stage !== "live" || !result?.gmail) return;
+    let stop = false;
+    const tick = async () => {
+      const r = await fetch("/api/setup/progress", { cache: "no-store" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+      if (!stop && r) setProgress(r);
+    };
+    tick();
+    const t = setInterval(tick, 4000);
+    return () => { stop = true; clearInterval(t); };
+  }, [stage, result?.gmail]);
+
+  async function confirmPeople() {
+    const missing = people.find((x) => x.name.trim() && !x.email.trim());
+    if (missing) { setError(`Add ${missing.name.trim()}'s email, or remove them.`); return; }
+    const bad = people.find((x) => x.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email.trim()));
+    if (bad) { setError(`${bad.email.trim()} doesn't look like an email address.`); return; }
+    setError(null);
+    setStage("points");
   }
 
   const header = (
@@ -118,9 +151,9 @@ export function VoiceSetup(props: {
           <ConfirmButton message="Wipe this test account so you can sign up again as a brand-new user?" className="rounded-full bg-sky-600 px-2.5 py-1 text-xs font-bold text-white">Test · Start over</ConfirmButton>
         </form>
       )}
-      {(stage === "family" || stage === "confirm" || stage === "points") && (
-        <div className="flex flex-1 justify-end gap-1.5" aria-label={`Step ${stage === "points" ? 3 : 2} of 3`}>
-          {[0, 1, 2].map((i) => <span key={i} className={`h-1.5 w-8 rounded-full ${i <= (stage === "points" ? 2 : 1) ? "bg-forest" : "bg-mist"}`} />)}
+      {(stage === "family" || stage === "confirm" || stage === "people" || stage === "points") && (
+        <div className="flex flex-1 justify-end gap-1.5" aria-label={`Step ${step} of 3`}>
+          {[1, 2, 3].map((i) => <span key={i} className={`h-1.5 w-8 rounded-full ${i <= step ? "bg-forest" : "bg-mist"}`} />)}
         </div>
       )}
     </header>
@@ -138,6 +171,7 @@ export function VoiceSetup(props: {
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mist text-forest"><Icon name="mail" className="h-6 w-6" /></div>
             <h2 className="mt-4 text-[20px] font-bold">First, your school emails</h2>
             <p className="mt-1.5 text-[16px] leading-relaxed text-muted">Involved reads mail from schools and school apps, and only those, so it can fill in your calendar and to-dos. You approve it with Google, and you can turn it off any time.</p>
+            <p className="mt-3 rounded-xl bg-mist/70 px-3 py-2 text-[15px] leading-snug text-forest"><b>On Google&apos;s screen,</b> tick the box that lets Involved read your email. Without it, nothing can come in.</p>
           </div>
           {props.gmailNote && <p role="alert" className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-[15px] text-amber-900">{props.gmailNote}</p>}
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-[15px] text-rose-800">{error}</p>}
@@ -214,8 +248,6 @@ export function VoiceSetup(props: {
             </button>
           </div>
 
-          <label className="mt-6 block text-sm font-bold text-muted" htmlFor="invite">{partner ? `${partner}'s email, to share everything` : "Anyone else who should see this? (optional)"}</label>
-          <input id="invite" type="email" inputMode="email" autoComplete="off" placeholder="name@example.com" value={invite} onChange={(e) => setInvite(e.target.value)} className={`${inputClass} mt-1`} />
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-[15px] text-rose-800">{error}</p>}
         </div>
 
@@ -223,6 +255,43 @@ export function VoiceSetup(props: {
           <div className="mx-auto flex max-w-md gap-2">
             <button type="button" disabled={busy} onClick={() => { setError(null); setStage("family"); }} className={buttonClass.secondary}>Redo</button>
             <button type="button" disabled={busy} onClick={confirmFamily} className={`${buttonClass.primary} flex-1 !py-3.5 text-base`}>{busy ? "Saving…" : "Yes, that's us"}</button>
+          </div>
+        </div>
+      </div>
+    );
+
+  if (stage === "people")
+    return (
+      <div className="mx-auto max-w-md pb-36">
+        {header}
+        <div className="px-6 pt-6">
+          <h1 className="text-[28px] font-bold leading-tight tracking-tight">Who else should get updates?</h1>
+          <p className="mt-2 text-[16px] leading-relaxed text-muted">The other parent, a grandparent, a sitter. Each person gets their own login and sees the same calendar and to-dos.</p>
+          <div className="mt-6 space-y-3">
+            {people.map((x, i) => {
+              const set = (patch: Partial<Person>) => setPeople(people.map((y, j) => (j === i ? { ...y, ...patch } : y)));
+              return (
+                <section key={i} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
+                  <div className="flex items-center gap-2">
+                    <input aria-label={`Person ${i + 1} name`} placeholder="Name" value={x.name} onChange={(e) => set({ name: e.target.value })} autoComplete="off" className="min-w-0 flex-1 bg-transparent text-[19px] font-bold outline-none placeholder:font-normal placeholder:text-muted/60" />
+                    {x.relation && <span className="rounded-full bg-mist px-2 py-0.5 text-xs font-semibold text-forest">{x.relation}</span>}
+                    <button type="button" onClick={() => setPeople(people.filter((_, j) => j !== i))} aria-label={`Remove ${x.name || "person"}`} className="rounded-full p-2 text-muted hover:bg-mist"><Icon name="x" className="h-4 w-4" /></button>
+                  </div>
+                  <input aria-label={`${x.name.trim() || `Person ${i + 1}`}'s email`} type="email" inputMode="email" autoComplete="off" placeholder="Email" value={x.email} onChange={(e) => set({ email: e.target.value })} className={`${inputClass} mt-2`} />
+                </section>
+              );
+            })}
+            <button type="button" onClick={() => setPeople([...people, { name: "", email: "", relation: null }])} className="flex w-full items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line py-3 text-[15px] font-semibold text-muted">
+              <Icon name="plus" className="h-4 w-4" />Add someone
+            </button>
+          </div>
+          <p className="mt-4 text-sm text-muted">They get an email with a link to join once you finish. Nothing is sent until then.</p>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-[15px] text-rose-800">{error}</p>}
+        </div>
+        <div className="fixed inset-x-0 bottom-0 border-t border-line bg-ivory/95 px-6 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur">
+          <div className="mx-auto flex max-w-md gap-2">
+            <button type="button" onClick={() => { setError(null); setPeople([]); setStage("points"); }} className={buttonClass.secondary}>Just me</button>
+            <button type="button" onClick={confirmPeople} className={`${buttonClass.primary} flex-1 !py-3.5 text-base`}>{people.some((x) => x.email.trim()) ? "Invite them" : "Continue"}</button>
           </div>
         </div>
       </div>
@@ -263,21 +332,32 @@ export function VoiceSetup(props: {
       <h1 className="mt-6 text-[34px] font-bold tracking-tight">You&apos;re live!</h1>
       <ul className="mt-5 space-y-3 text-[17px] leading-snug">
         {result?.gmail ? (
-          <li className="flex gap-3"><Icon name="mail" className="mt-0.5 h-5 w-5 shrink-0 text-forest" /><span>Reading <b>{result.gmail}</b>{result.senders ? ` from ${result.senders} school ${result.senders === 1 ? "sender" : "senders"}` : ""}. New things land on Today over the next few minutes.</span></li>
+          <li className="flex gap-3">
+            <Icon name="mail" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+            <span>
+              Reading <b>{result.gmail}</b>.{" "}
+              {progress ? <>{progress.emails} school {progress.emails === 1 ? "email" : "emails"} read{progress.items ? `, ${progress.items} things added` : ""}.</> : null}
+              {progress?.scanning !== false && <span className="mt-1 flex items-center gap-2 text-[15px] text-muted"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-mist border-t-forest" aria-hidden="true" />Still going. Open the app any time; it keeps filling in.</span>}
+            </span>
+          </li>
         ) : (
           <li className="flex gap-3"><Icon name="mail" className="mt-0.5 h-5 w-5 shrink-0 text-muted" /><span>Connect your email any time in Family → Email, or snap a flyer with the camera.</span></li>
         )}
         {!!result?.added && <li className="flex gap-3"><Icon name="calendar" className="mt-0.5 h-5 w-5 shrink-0 text-forest" /><span>{result.added} school dates are already on your calendar.</span></li>}
-        {result?.inviteLink && <li className="flex gap-3"><Icon name="family" className="mt-0.5 h-5 w-5 shrink-0 text-forest" /><span>{result.inviteSent ? "Invite emailed. You can also send the link:" : "Send this link so they can join:"}</span></li>}
+        {result?.invites.map((inv) => (
+          <li key={inv.email} className="flex gap-3">
+            <Icon name="family" className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+            <span className="min-w-0 flex-1">
+              {inv.sent ? <>Invite emailed to <b>{inv.name ?? inv.email}</b>.</> : <>Send <b>{inv.name ?? inv.email}</b> their link:</>}
+              <button type="button" onClick={async () => {
+                if (navigator.share) { try { await navigator.share({ title: "Join our Involved", url: inv.link }); return; } catch {} }
+                await navigator.clipboard?.writeText(inv.link); setCopied(inv.email);
+              }} className="ml-2 text-[15px] font-semibold text-forest underline">{copied === inv.email ? "Copied" : "Share link"}</button>
+              <input readOnly value={inv.link} aria-label={`Invitation link for ${inv.name ?? inv.email}`} onFocus={(e) => e.currentTarget.select()} className="mt-1 block w-full rounded-lg bg-mist/60 px-2 py-1 text-xs text-muted" />
+            </span>
+          </li>
+        ))}
       </ul>
-      {result?.inviteLink && (
-        <button type="button" onClick={async () => {
-          const link = result.inviteLink!;
-          if (navigator.share) { try { await navigator.share({ title: "Join our Involved", url: link }); return; } catch {} }
-          await navigator.clipboard?.writeText(link); setCopied(true);
-        }} className={`${buttonClass.secondary} mt-3 w-full`}>{copied ? "Link copied" : "Share invite link"}</button>
-      )}
-      {result?.inviteLink && <input readOnly value={result.inviteLink} aria-label="Invitation link" onFocus={(e) => e.currentTarget.select()} className="mt-2 w-full rounded-lg bg-mist/60 px-2 py-1.5 text-xs text-muted" />}
       <button type="button" onClick={() => router.push("/?welcome=1")} className={`${buttonClass.primary} mt-auto w-full !py-4 text-[17px]`}>Open Involved</button>
     </div>
   );

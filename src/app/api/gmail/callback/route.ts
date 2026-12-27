@@ -10,7 +10,9 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const jar = await cookies();
   const home = jar.get("sh_gmail_next")?.value === "onboarding" ? "/onboarding" : "/connections";
-  const back = (q: string) => {
+  const back = async (q: string) => {
+    // Keep a record of failed connects (reason only) so a broken step can be diagnosed.
+    if (q !== "connected") await createAdminClient().from("audit_events").insert({ user_id: user?.id ?? null, action: "gmail.connect_failed", target: q, metadata: { from: home } });
     const res = NextResponse.redirect(new URL(`${home}?gmail=${q}`, url.origin));
     res.cookies.delete({ name: "sh_gmail_state", path: "/api/gmail" });
     res.cookies.delete({ name: "sh_gmail_next", path: "/api/gmail" });
@@ -32,7 +34,8 @@ export async function GET(req: Request) {
   let tokens;
   try {
     tokens = await exchangeCode(code);
-  } catch {
+  } catch (e) {
+    console.error("gmail code exchange failed", e instanceof Error ? e.message : e);
     return back("error");
   }
   if (!tokens.scopes.includes(GMAIL_SCOPES[2])) return back("scope_missing");
