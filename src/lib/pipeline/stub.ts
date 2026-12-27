@@ -28,7 +28,9 @@ export function stubExtract(input: ExtractInput): Extraction {
       const time = sentence.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)\b/i);
       const isTask = /\b(due|return|bring|send|sign|pay|rsvp)\b/i.test(sentence);
       const child = input.roster.children.find((c) => new RegExp(`\\b${c.first_name}\\b`, "i").test(sentence));
-      const date = m ? `${year}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}` : null;
+      const md = m ? `${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}` : null;
+      // No year given: the nearest such date on or after the received date (as the real prompt says).
+      const date = md ? (`${year}-${md}` < today ? `${year + 1}-${md}` : `${year}-${md}`) : null;
       let hh: string | null = null;
       if (time) {
         let h = Number(time[1]) % 12;

@@ -339,3 +339,27 @@ export async function applyReview(
   }
   return result;
 }
+
+/**
+ * Scheduler: documents that failed because the AI service was down or its key
+ * was bad get another try, at most hourly each, for a week. Up to 5 per run.
+ */
+export async function retryFailedDocuments(db: Db) {
+  const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  const { data } = await db
+    .from("source_documents")
+    .select("id")
+    .eq("status", "failed")
+    .gte("received_at", weekAgo)
+    .lt("processed_at", hourAgo)
+    .or("error.ilike.%API key%,error.ilike.%AI service%,error.ilike.%busy%,error.ilike.%try again%,error.ilike.%timed out%")
+    .order("received_at", { ascending: false })
+    .limit(5);
+  let retried = 0;
+  for (const d of data ?? []) {
+    await processDocument(db, d.id).catch(() => null);
+    retried++;
+  }
+  return { retried };
+}

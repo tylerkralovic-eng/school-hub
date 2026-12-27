@@ -127,8 +127,10 @@ describe("gmail sync (fake mailbox, real database)", () => {
     await u.client.from("children").insert({ family_id: fam, first_name: "Leo" });
     const db = createAdminClient();
     const conn = (await db.from("gmail_connections").insert({ family_id: fam, user_id: u.id, google_email: "p@gmail.com", scan_appointments: true }).select("*").single()).data!;
+    // Always in the future, so the booking isn't skipped as already over.
+    const soon = new Date(Date.now() + 10 * 86400_000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
     const mailbox: Record<string, { from: string; subject: string; text: string }> = {
-      a1: { from: "Smile Dental <office@smiledental.com>", subject: "Appointment reminder", text: "Your appointment is confirmed for Leo on December 15 at 3:30 PM. Reason: cavity follow-up." },
+      a1: { from: "Smile Dental <office@smiledental.com>", subject: "Appointment reminder", text: `Your appointment is confirmed for Leo on ${soon} at 3:30 PM. Reason: cavity follow-up.` },
       a2: { from: "Shop <ship@store.com>", subject: "Your order has shipped", text: "Delivery appointment 2pm" },
     };
     const queries: string[] = [];

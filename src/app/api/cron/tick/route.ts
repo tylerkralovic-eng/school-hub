@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { syncAllGmail } from "@/lib/integrations/gmail-sync";
 import { autoApplyAllPending } from "@/lib/pipeline/auto";
+import { retryFailedDocuments } from "@/lib/pipeline/process";
 import { sendCheckinReminders } from "@/lib/server/checkin-job";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -12,7 +13,7 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 
 /**
  * Every-15-minutes job (called by the database scheduler): new school email
- * and the pick-up reminder. Accepts the scheduler's token or the cron secret.
+ * the pick-up reminder, and another try for anything the AI failed on. Accepts the scheduler's token or the cron secret.
  */
 export async function GET(req: Request) {
   const got = req.headers.get("authorization") ?? "";
@@ -25,6 +26,7 @@ export async function GET(req: Request) {
     ["checkins", () => sendCheckinReminders(db)],
     ["gmail", () => syncAllGmail(db)],
     ["pending", () => autoApplyAllPending(db)],
+    ["retry", () => retryFailedDocuments(db)],
   ] as const) {
     try {
       result[name] = await job();

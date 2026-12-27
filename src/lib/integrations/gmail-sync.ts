@@ -21,7 +21,10 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
   const now = new Date().toISOString();
   const familyId = conn.family_id;
   const { data: rules } = await db.from("sender_rules").select("pattern, platform_key, child_id, school_id").eq("family_id", familyId);
-  const days = conn.last_success_at ? 7 : 30;
+  // Look back to the last good sync (+2 days of slack), so an outage (expired key, revoked
+  // access) doesn't silently skip the mail that arrived meanwhile. First sync: 30 days.
+  const sinceOk = conn.last_success_at ? (Date.now() - new Date(conn.last_success_at).getTime()) / 86400_000 : null;
+  const days = sinceOk === null ? 30 : Math.min(30, Math.max(7, Math.ceil(sinceOk) + 2));
   const query = gmailQuery(rules ?? [], days);
   const apptQuery = conn.scan_appointments ? appointmentQuery(opts.apptDays ?? days) : null;
   if (!query && !apptQuery) {
