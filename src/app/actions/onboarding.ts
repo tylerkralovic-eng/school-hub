@@ -11,10 +11,10 @@ import { parseFamily } from "@/lib/onboarding/parse";
 import { isSetupPending } from "@/lib/onboarding/setup";
 import type { KidDraft } from "@/lib/onboarding/types";
 import { PLATFORMS } from "@/lib/platforms";
-import { isSandboxEmail } from "@/lib/sandbox";
 import { getUser } from "@/lib/server/context";
 import { escapeHtml, sendEmail } from "@/lib/server/email";
 import { importSchoolEvents } from "@/lib/server/school-import";
+import { createPendingFamily } from "@/lib/server/setup-family";
 import { scanInboxForSetup } from "@/lib/server/setup-scan";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CHILD_COLORS } from "@/lib/types";
@@ -51,15 +51,8 @@ async function pendingFamily() {
 export async function beginSetup(timezone: string): Promise<{ error?: string }> {
   const { supabase, user, member } = await setupUser();
   if (member) return {};
-  let tz = "America/New_York";
-  try { new Intl.DateTimeFormat("en-US", { timeZone: timezone }); tz = timezone; } catch {}
-  const local = (user.email ?? "").split("@")[0].split(/[+._-]/)[0] || "Parent";
-  const name = local.charAt(0).toUpperCase() + local.slice(1, 30);
-  const { data: familyId, error } = await supabase.rpc("create_family", { p_name: "Our family", p_timezone: tz, p_display_name: name });
-  if (error || !familyId) return { error: "Couldn't get started. Please try again." };
-  const db = createAdminClient();
-  await db.from("families").update({ context: { setup_pending: true }, ...(isSandboxEmail(user.email) ? { sandbox: true } : {}) }).eq("id", familyId);
-  await db.from("audit_events").insert({ family_id: familyId, user_id: user.id, action: "onboarding.started" });
+  const familyId = await createPendingFamily(supabase, user, timezone);
+  if (!familyId) return { error: "Couldn't get started. Please try again." };
   return {};
 }
 

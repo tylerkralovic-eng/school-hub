@@ -36,7 +36,9 @@ await step("the one unclear item is an exception behind the bell", async () => {
 });
 
 await step("added events are on the calendar with their source", async () => {
-  await p.goto(BASE + "/calendar");
+  // The test reader puts Picture day 5 days out, which can fall in next month.
+  const month = new Date(Date.now() + 5 * 86400000).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).slice(0, 7);
+  await p.goto(BASE + "/calendar?month=" + month);
   await p.getByText("[Test] Picture day").first().waitFor();
   assert(!(await p.getByText("[Test] Spirit week").count()), "skipped item was saved");
   await p.getByText("[Test] Picture day").first().click();

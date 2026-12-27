@@ -55,6 +55,8 @@ export async function resetSandbox() {
   await db.auth.admin.deleteUser(user.id);
   await supabase.auth.signOut();
   console.info("sandbox reset", m?.family_id ?? "no family");
+  // Made with "Start a test run with Google"? Go back there; otherwise to the email sign-up.
+  if (user.user_metadata?.signup === "google") redirect("/signup?test=1&reset=1");
   redirect(`/signup?reset=1&email=${encodeURIComponent(user.email ?? "")}`);
 }
 

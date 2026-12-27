@@ -8,18 +8,21 @@ import { contentImageUrls, fetchPublicImage } from "@/lib/integrations/images";
  */
 export const GMAIL_SCOPES = ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly"];
 
+/** Local end-to-end tests only: stands in for Google's sign-in screen. Never on in production (needs test mode). */
+export const fakeGoogle = () => env.testMode() && process.env.SCHOOLHUB_FAKE_GOOGLE === "1";
+
 export function redirectUri() {
   return `${env.appUrl()}/api/gmail/callback`;
 }
 
-export function authUrl(state: string, loginHint?: string) {
+export function authUrl(state: string, loginHint?: string, chooseAccount = false) {
   const p = new URLSearchParams({
     client_id: env.googleClientId()!,
     redirect_uri: redirectUri(),
     response_type: "code",
     scope: GMAIL_SCOPES.join(" "),
     access_type: "offline",
-    prompt: "consent",
+    prompt: chooseAccount ? "consent select_account" : "consent",
     state,
   });
   if (loginHint) p.set("login_hint", loginHint);
@@ -42,12 +45,21 @@ async function tokenRequest(body: Record<string, string>) {
   return json;
 }
 
-export async function exchangeCode(code: string): Promise<{ refreshToken: string; accessToken: string; email: string; scopes: string[] }> {
+export async function exchangeCode(code: string): Promise<{ refreshToken: string; accessToken: string; email: string; emailVerified: boolean; name: string | null; scopes: string[] }> {
+  if (fakeGoogle() && code.startsWith("fake:"))
+    return { refreshToken: "fake-refresh-token", accessToken: "fake", email: code.slice(5).toLowerCase(), emailVerified: true, name: "Morgan", scopes: [...GMAIL_SCOPES] };
   const t = await tokenRequest({ code, grant_type: "authorization_code", redirect_uri: redirectUri() });
   if (!t.refresh_token) throw new Error("Google did not return a refresh token");
   // id_token came straight from Google's token endpoint over TLS; read the email claim.
   const payload = JSON.parse(Buffer.from(t.id_token.split(".")[1], "base64url").toString("utf8"));
-  return { refreshToken: t.refresh_token, accessToken: t.access_token, email: String(payload.email ?? ""), scopes: (t.scope ?? "").split(" ") };
+  return {
+    refreshToken: t.refresh_token,
+    accessToken: t.access_token,
+    email: String(payload.email ?? "").toLowerCase(),
+    emailVerified: payload.email_verified === true || payload.email_verified === "true",
+    name: typeof payload.given_name === "string" ? payload.given_name.slice(0, 40) : null,
+    scopes: (t.scope ?? "").split(" "),
+  };
 }
 
 export async function accessTokenFor(refreshToken: string): Promise<string> {
