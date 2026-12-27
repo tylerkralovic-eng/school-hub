@@ -58,9 +58,18 @@ export async function GET(req: Request) {
   const db = createAdminClient();
   const [local, domain] = tokens.email.split("@");
   // Test runs get their own throwaway login (mail to you+testNNNN@ still reaches the real inbox).
-  const accountEmail = mode === "signin-test" ? `${local.split("+")[0]}+test${randomInt(1000, 9999)}@${domain}` : tokens.email;
-  const created = await db.auth.admin.createUser({ email: accountEmail, email_confirm: true, user_metadata: { signup: "google" } });
-  if (created.error && !/already|registered|exists/i.test(created.error.message)) return fail("error");
+  let accountEmail = mode === "signin-test" ? `${local.split("+")[0]}+test${randomInt(1000, 9999)}@${domain}` : tokens.email;
+  let isNew = true;
+  if (mode === "signin") {
+    // Their existing login, the way Gmail sees addresses (first.last@ = firstlast@).
+    const { data: existing } = await db.rpc("login_for_email", { p_email: tokens.email });
+    if (existing?.[0]?.email) { accountEmail = existing[0].email; isNew = false; }
+  }
+  if (isNew) {
+    const created = await db.auth.admin.createUser({ email: accountEmail, email_confirm: true, user_metadata: { signup: "google" } });
+    if (created.error && !/already|registered|exists/i.test(created.error.message)) return fail("error");
+    if (created.error) isNew = false;
+  }
   const link = await db.auth.admin.generateLink({ type: "magiclink", email: accountEmail });
   const tokenHash = link.data?.properties?.hashed_token;
   if (link.error || !tokenHash) return fail("error");
@@ -68,7 +77,7 @@ export async function GET(req: Request) {
   const { data: session, error: otpErr } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash });
   const me = session?.user;
   if (otpErr || !me) return fail("error");
-  await db.from("audit_events").insert({ user_id: me.id, action: "auth.google_signin", metadata: { new: !created.error, test: mode === "signin-test" } });
+  await db.from("audit_events").insert({ user_id: me.id, action: "auth.google_signin", metadata: { new: isNew, test: mode === "signin-test" } });
 
   const { data: m } = await supabase.from("family_members").select("family_id, families(context)").eq("user_id", me.id).maybeSingle();
   let familyId = m?.family_id ?? null;

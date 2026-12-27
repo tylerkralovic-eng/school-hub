@@ -42,6 +42,7 @@ export function VoiceSetup(props: {
   const [said, setSaid] = useState("");
   const [me, setMe] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
+  const [appointments, setAppointments] = useState(true);
   const [kids, setKids] = useState<KidDraft[]>([]);
   const [progress, setProgress] = useState<{ emails: number; items: number; scanning: boolean } | null>(null);
   const [kidNames, setKidNames] = useState(props.kidNames);
@@ -94,7 +95,7 @@ export function VoiceSetup(props: {
     if (!clean.length) { setError("Add at least one child."); return; }
     setBusy(true);
     setError(null);
-    const r = await saveFamily({ me: me.trim(), kids: clean });
+    const r = await saveFamily({ me: me.trim(), kids: clean, ...(props.gmailEmail ? { appointments } : {}) });
     setBusy(false);
     if (r.error) { setError(r.error); return; }
     schoolIds.current = r.schools ?? [];
@@ -249,6 +250,15 @@ export function VoiceSetup(props: {
             </button>
           </div>
 
+          {props.gmailEmail && (
+            <label className="mt-6 flex items-start gap-3 rounded-2xl bg-surface p-4 ring-1 ring-line">
+              <input type="checkbox" checked={appointments} onChange={(e) => setAppointments(e.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-forest" />
+              <span className="text-[16px] leading-snug">
+                <b>Add appointments from my email too</b>
+                <span className="mt-0.5 block text-sm text-muted">Doctor, dentist, haircuts and other bookings. Only the time and who it&apos;s for are kept, never medical details.</span>
+              </span>
+            </label>
+          )}
           {error && <p role="alert" className="mt-4 rounded-xl bg-rose-50 px-3 py-2 text-[15px] text-rose-800">{error}</p>}
         </div>
 

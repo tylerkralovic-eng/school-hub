@@ -42,7 +42,8 @@ export async function scanInboxForSetup(familyId: string, userId: string): Promi
     if (rows.length) await db.from("sender_rules").upsert(rows, { onConflict: "family_id,pattern", ignoreDuplicates: true });
     for (const key of [...new Set(rows.map((r) => r.platform_key).filter(Boolean) as string[])])
       await db.from("family_platforms").upsert({ family_id: familyId, platform_key: key, notification_channels: ["email"] }, { onConflict: "family_id,platform_key", ignoreDuplicates: true });
-    const res = await syncConnection(db, conn, provider, { max: 20 }); // fits in one 5-minute run with the sender search
+    const { data: fresh } = await db.from("gmail_connections").select("*").eq("id", conn.id).single(); // picks up the appointments choice
+    const res = await syncConnection(db, fresh ?? conn, provider, { max: 60, concurrency: 5, apptDays: 60 }); // fits in one 5-minute run with the sender search
     await db.from("audit_events").insert({ family_id: familyId, user_id: userId, action: "onboarding.inbox_scan", metadata: { phase: "done", senders: rows.length, scanned: found.scanned, read: res.created, status: res.status } });
   } catch (e) {
     const auth = e instanceof GmailAuthError;

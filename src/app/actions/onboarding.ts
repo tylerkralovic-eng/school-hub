@@ -82,6 +82,7 @@ export async function understandFamily(answer: string): Promise<{ draft?: Family
 }
 
 const FamilyPlan = z.object({
+  appointments: z.boolean().optional(),
   me: z.string().trim().min(1).max(40),
   kids: z.array(z.object({ first_name: z.string().trim().min(1).max(40), grade: z.string().trim().max(30).nullable(), school: z.string().trim().max(160).nullable(), town: z.string().trim().max(80).nullable() })).min(1).max(8),
 });
@@ -112,6 +113,12 @@ export async function saveFamily(plan: z.infer<typeof FamilyPlan>): Promise<{ er
   })));
   if (error) return { error: "Couldn't save your kids. Please try again." };
   // Start reading school email now, while the parent answers the rest.
+  // Appointments (doctor, dentist…) from the parent's own mailbox: a checkbox on this screen, on by default.
+  if (p.appointments !== undefined) {
+    const db = createAdminClient();
+    const { data: own } = await db.from("gmail_connections").update({ scan_appointments: p.appointments }).eq("family_id", family.id).eq("user_id", user.id).select("id").maybeSingle();
+    if (own) await db.from("audit_events").insert({ family_id: family.id, user_id: user.id, action: p.appointments ? "gmail.appointments_on" : "gmail.appointments_off", target: own.id });
+  }
   after(() => scanInboxForSetup(family.id, user.id));
   return { schools };
 }
@@ -204,7 +211,7 @@ export async function finishSetup(input: { research: z.input<typeof Research>[];
       await new Promise((ok) => setTimeout(ok, 5000));
     }
     const { data: fresh } = await db.from("gmail_connections").select("*").eq("id", conn.id).single();
-    if (fresh?.status === "connected") try { await syncConnection(db, fresh, undefined, { max: 30 }); } catch (e) { console.error("setup follow-up sync failed", e instanceof Error ? e.message : e); }
+    if (fresh?.status === "connected") try { await syncConnection(db, fresh, undefined, { max: 60, concurrency: 5 }); } catch (e) { console.error("setup follow-up sync failed", e instanceof Error ? e.message : e); }
   });
   return { result: { added, gmail: conn?.status === "connected" ? conn.google_email : null, invites } };
 }

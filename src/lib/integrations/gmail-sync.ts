@@ -11,20 +11,24 @@ type Db = SupabaseClient<Database>;
 type Conn = Database["public"]["Tables"]["gmail_connections"]["Row"];
 
 const MAX_PER_RUN = 15;
+const FIRST_READ_DAYS = 60;
+const LIST_MAX = 200;
 
 /**
  * Pulls new school emails for one connection into the pipeline. Idempotent:
  * messages are keyed by Gmail id (origin_ref), so re-runs never duplicate.
  * Uses the service client; every query is scoped to conn.family_id.
  */
-export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider, opts: { apptDays?: number; max?: number } = {}): Promise<{ fetched: number; created: number; status: string }> {
+export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider, opts: { apptDays?: number; max?: number; concurrency?: number } = {}): Promise<{ fetched: number; created: number; status: string }> {
   const now = new Date().toISOString();
   const familyId = conn.family_id;
   const { data: rules } = await db.from("sender_rules").select("pattern, platform_key, child_id, school_id").eq("family_id", familyId);
   // Look back to the last good sync (+2 days of slack), so an outage (expired key, revoked
-  // access) doesn't silently skip the mail that arrived meanwhile. First sync: 30 days.
+  // access) doesn't silently skip the mail that arrived meanwhile. First read: 60 days, so a new
+  // family starts with everything still coming up (sign-up forms from last month, etc.).
+  // last_success_at only moves once the backlog is read, so a big first read finishes over a few runs.
   const sinceOk = conn.last_success_at ? (Date.now() - new Date(conn.last_success_at).getTime()) / 86400_000 : null;
-  const days = sinceOk === null ? 30 : Math.min(30, Math.max(7, Math.ceil(sinceOk) + 2));
+  const days = sinceOk === null ? FIRST_READ_DAYS : Math.min(FIRST_READ_DAYS, Math.max(7, Math.ceil(sinceOk) + 2));
   const query = gmailQuery(rules ?? [], days);
   const apptQuery = conn.scan_appointments ? appointmentQuery(opts.apptDays ?? days) : null;
   if (!query && !apptQuery) {
@@ -38,50 +42,64 @@ export async function syncConnection(db: Db, conn: Conn, provider?: MailProvider
       if (!secret) throw new GmailAuthError("missing token");
       provider = new GmailProvider(await accessTokenFor(decryptSecret(secret.ciphertext)));
     }
-    const schoolIds = query ? await provider.list(query, 50) : [];
+    const schoolIds = query ? await provider.list(query, LIST_MAX) : [];
     const apptIds = apptQuery ? (await provider.list(apptQuery, opts.apptDays ? 50 : 25)).filter((i) => !schoolIds.includes(i)) : [];
     const apptSet = new Set(apptIds);
     const ids = [...schoolIds, ...apptIds];
     const { data: seen } = await db.from("source_documents").select("origin_ref").eq("family_id", familyId).eq("channel", "gmail").in("origin_ref", ids.length ? ids.map((i) => `gmail:${i}`) : ["-"]);
     const seenSet = new Set((seen ?? []).map((s) => s.origin_ref));
-    const fresh = ids.filter((i) => !seenSet.has(`gmail:${i}`)).slice(0, opts.max ?? (opts.apptDays ? MAX_PER_RUN * 2 : MAX_PER_RUN));
-
+    const unseen = ids.filter((i) => !seenSet.has(`gmail:${i}`));
+    const max = opts.max ?? (opts.apptDays ? MAX_PER_RUN * 2 : MAX_PER_RUN);
+    // Only emails actually read count toward the cap; loose search hits that fail the exact sender
+    // check are skipped without using a slot. A few emails are read at once (adding stays one at a time).
     let created = 0;
-    for (const id of fresh) {
-      const msg = await provider.get(id);
-      const rule = matchRule(msg.from, rules ?? []);
-      // Appointment search: only booking-like mail, and never its attachments.
-      const appt = !rule && apptSet.has(id);
-      if (!rule && !appt) continue; // query matched loosely; enforce rules exactly
-      if (appt && !looksLikeAppointment(msg)) {
-        await markSkipped(db, familyId, id, msg);
-        continue;
-      }
-      const body = `Subject: ${msg.subject}\nFrom: ${msg.from}\n\n${msg.text}`;
-      const doc = await createDocument(db, {
-        familyId,
-        channel: "gmail",
-        originRef: `gmail:${id}`,
-        contentHash: sha256(`gmail:${id}:${body}`),
-        title: msg.subject || "(no subject)",
-        sender: msg.from,
-        platformKey: rule ? rule.platform_key : APPOINTMENT_SCAN,
-        text: body,
-        childHintId: rule?.child_id ?? null,
-        schoolHintId: rule?.school_id ?? null,
-        receivedAt: msg.date,
-        submittedBy: conn.user_id,
-      });
-      if (doc.duplicate) continue;
-      await db.from("source_documents").update({ origin_account: conn.google_email }).eq("id", doc.id);
-      const extraFiles = appt ? [] : emailFiles(msg.attachments);
-      if (!appt) await storeEmailImages(db, familyId, doc.id, extraFiles);
-      if (features.ai()) await processDocument(db, doc.id, { extraFiles });
-      created++;
-    }
+    let inFlight = 0;
+    let leftover = false;
+    let next = 0;
+    const mail = provider;
+    const one = async (id: string) => {
+      if (created + inFlight >= max) { leftover = true; return; }
+      inFlight++;
+      try {
+        const msg = await mail.get(id);
+        const rule = matchRule(msg.from, rules ?? []);
+        // Appointment search: only booking-like mail, and never its attachments.
+        const appt = !rule && apptSet.has(id);
+        if (!rule && !appt) return; // query matched loosely; enforce rules exactly
+        if (appt && !looksLikeAppointment(msg)) {
+          await markSkipped(db, familyId, id, msg);
+          return;
+        }
+        const body = `Subject: ${msg.subject}\nFrom: ${msg.from}\n\n${msg.text}`;
+        const doc = await createDocument(db, {
+          familyId,
+          channel: "gmail",
+          originRef: `gmail:${id}`,
+          contentHash: sha256(`gmail:${id}:${body}`),
+          title: msg.subject || "(no subject)",
+          sender: msg.from,
+          platformKey: rule ? rule.platform_key : APPOINTMENT_SCAN,
+          text: body,
+          childHintId: rule?.child_id ?? null,
+          schoolHintId: rule?.school_id ?? null,
+          receivedAt: msg.date,
+          submittedBy: conn.user_id,
+        });
+        if (doc.duplicate) return;
+        await db.from("source_documents").update({ origin_account: conn.google_email }).eq("id", doc.id);
+        const extraFiles = appt ? [] : emailFiles(msg.attachments);
+        if (!appt) await storeEmailImages(db, familyId, doc.id, extraFiles);
+        if (features.ai()) await processDocument(db, doc.id, { extraFiles });
+        created++;
+      } finally { inFlight--; }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, Math.min(opts.concurrency ?? 3, unseen.length)) }, async () => {
+      while (next < unseen.length && !leftover) await one(unseen[next++]);
+    }));
+    const fresh = unseen;
     await db
       .from("gmail_connections")
-      .update({ status: "connected", last_sync_at: now, last_success_at: now, last_error: null, messages_seen: conn.messages_seen + created })
+      .update({ status: "connected", last_sync_at: now, ...(leftover ? {} : { last_success_at: now }), last_error: null, messages_seen: conn.messages_seen + created })
       .eq("id", conn.id);
     return { fetched: fresh.length, created, status: "ok" };
   } catch (e) {

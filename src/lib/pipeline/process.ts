@@ -102,6 +102,16 @@ export async function createDocument(db: Db, d: NewDocument): Promise<{ id: stri
 }
 
 /** Runs AI extraction for one document and stores review candidates. Never throws. */
+const familyLocks = new Map<string, Promise<unknown>>();
+function withFamilyLock<T>(familyId: string, fn: () => Promise<T>): Promise<T> {
+  const prev = familyLocks.get(familyId) ?? Promise.resolve();
+  const run = prev.then(fn, fn);
+  const tail = run.catch(() => undefined);
+  familyLocks.set(familyId, tail);
+  void tail.then(() => { if (familyLocks.get(familyId) === tail) familyLocks.delete(familyId); });
+  return run;
+}
+
 export async function processDocument(db: Db, documentId: string, opts: { extraFiles?: ExtractFile[] } = {}): Promise<{ status: string; candidates: number; error?: string; added?: number; merged?: number; skipped?: number; exceptions?: number }> {
   const { data: doc } = await db.from("source_documents").select("*").eq("id", documentId).single();
   if (!doc) return { status: "failed", candidates: 0, error: "Document not found" };
@@ -164,60 +174,64 @@ export async function processDocument(db: Db, documentId: string, opts: { extraF
     return fail(e instanceof ExtractionError ? e.userMessage : "Something went wrong reading this document. Please retry.");
   }
 
-  const normalized = normalizeItems(extraction.items, { timezone: tz, children: kids, schools: schools ?? [] }, {
-    childId: doc.child_hint_id,
-    schoolId: doc.school_hint_id,
-    receivedDate: utcToZoned(doc.received_at, tz).date,
+  // Reading (above) can run in parallel; the duplicate check and adding (below) run one
+  // document at a time per family, so two emails about the same party can't both slip through.
+  return withFamilyLock(doc.family_id, async () => {
+    const normalized = normalizeItems(extraction.items, { timezone: tz, children: kids, schools: schools ?? [] }, {
+      childId: doc.child_hint_id,
+      schoolId: doc.school_hint_id,
+      receivedDate: utcToZoned(doc.received_at, tz).date,
+    });
+    const drafts = apptScan ? appointmentsOnly(normalized) : normalized;
+
+    // Duplicate check against existing items around the candidate dates.
+    const dates = drafts.map((d) => d.starts_at ?? d.due_at).filter(Boolean) as string[];
+    let existing: Comparable[] = [];
+    if (drafts.length) {
+      let q = db.from("items").select("id, kind, category, title, starts_at, ends_at, all_day, due_at, child_id, school_id").eq("family_id", doc.family_id).limit(500);
+      if (dates.length) {
+        const min = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a < b ? a : b)), tz).date, -8), null, tz);
+        const max = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a > b ? a : b)), tz).date, 9), null, tz);
+        q = q.or(`and(starts_at.gte.${min},starts_at.lt.${max}),and(due_at.gte.${min},due_at.lt.${max}),and(starts_at.is.null,due_at.is.null)`);
+      } else q = q.is("starts_at", null).is("due_at", null);
+      existing = (await q).data ?? [];
+    }
+
+    const rows = drafts.map((d, i) => ({ ...d, family_id: doc.family_id, document_id: doc.id, position: i, duplicate_of: findDuplicate(d, existing, tz) }));
+    await db.from("extraction_candidates").delete().eq("document_id", doc.id).eq("status", "pending");
+    if (rows.length) {
+      const ins = await db.from("extraction_candidates").insert(rows);
+      if (ins.error) return fail("Couldn't save the extracted items. Please retry.");
+    }
+
+    const userSent = doc.channel === "upload" || doc.channel === "paste" || doc.channel === "share";
+    let status: "needs_review" | "done" | "ignored" = rows.length ? "needs_review" : extraction.is_school_related || userSent ? "done" : "ignored";
+    await db
+      .from("source_documents")
+      .update({
+        status,
+        ai_summary: apptScan ? null : extraction.summary.slice(0, 1000),
+        is_school_related: extraction.is_school_related,
+        processed_at: new Date().toISOString(),
+        error: null,
+        // Appointment-search mail: keep only the subject and sender, never the body.
+        ...(apptScan ? { text_content: null } : {}),
+      })
+      .eq("id", doc.id);
+    // Add everything straight away; only exceptions wait for a parent.
+    const auto = rows.length ? await autoApply(db, doc.family_id, [doc.id]) : null;
+    // New appointment → ask who's going and who has the other kids.
+    for (const a of auto?.appointments ?? []) {
+      await pushToFamily(db, doc.family_id, {
+        title: "New appointment",
+        body: `${a.title}${a.starts_at ? ` · ${fmt(a.starts_at, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}. Who's going?`,
+        url: `/items/${a.id}#plan`,
+        tag: `appt-${a.id}`,
+      }).catch(() => 0);
+    }
+    if (auto && !auto.exceptions) status = "done";
+    return { status, candidates: rows.length, ...(auto ?? {}) };
   });
-  const drafts = apptScan ? appointmentsOnly(normalized) : normalized;
-
-  // Duplicate check against existing items around the candidate dates.
-  const dates = drafts.map((d) => d.starts_at ?? d.due_at).filter(Boolean) as string[];
-  let existing: Comparable[] = [];
-  if (drafts.length) {
-    let q = db.from("items").select("id, kind, category, title, starts_at, ends_at, all_day, due_at, child_id, school_id").eq("family_id", doc.family_id).limit(500);
-    if (dates.length) {
-      const min = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a < b ? a : b)), tz).date, -8), null, tz);
-      const max = zonedToUtc(addDays(utcToZoned(dates.reduce((a, b) => (a > b ? a : b)), tz).date, 9), null, tz);
-      q = q.or(`and(starts_at.gte.${min},starts_at.lt.${max}),and(due_at.gte.${min},due_at.lt.${max}),and(starts_at.is.null,due_at.is.null)`);
-    } else q = q.is("starts_at", null).is("due_at", null);
-    existing = (await q).data ?? [];
-  }
-
-  const rows = drafts.map((d, i) => ({ ...d, family_id: doc.family_id, document_id: doc.id, position: i, duplicate_of: findDuplicate(d, existing, tz) }));
-  await db.from("extraction_candidates").delete().eq("document_id", doc.id).eq("status", "pending");
-  if (rows.length) {
-    const ins = await db.from("extraction_candidates").insert(rows);
-    if (ins.error) return fail("Couldn't save the extracted items. Please retry.");
-  }
-
-  const userSent = doc.channel === "upload" || doc.channel === "paste" || doc.channel === "share";
-  let status: "needs_review" | "done" | "ignored" = rows.length ? "needs_review" : extraction.is_school_related || userSent ? "done" : "ignored";
-  await db
-    .from("source_documents")
-    .update({
-      status,
-      ai_summary: apptScan ? null : extraction.summary.slice(0, 1000),
-      is_school_related: extraction.is_school_related,
-      processed_at: new Date().toISOString(),
-      error: null,
-      // Appointment-search mail: keep only the subject and sender, never the body.
-      ...(apptScan ? { text_content: null } : {}),
-    })
-    .eq("id", doc.id);
-  // Add everything straight away; only exceptions wait for a parent.
-  const auto = rows.length ? await autoApply(db, doc.family_id, [doc.id]) : null;
-  // New appointment → ask who's going and who has the other kids.
-  for (const a of auto?.appointments ?? []) {
-    await pushToFamily(db, doc.family_id, {
-      title: "New appointment",
-      body: `${a.title}${a.starts_at ? ` · ${fmt(a.starts_at, tz, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}. Who's going?`,
-      url: `/items/${a.id}#plan`,
-      tag: `appt-${a.id}`,
-    }).catch(() => 0);
-  }
-  if (auto && !auto.exceptions) status = "done";
-  return { status, candidates: rows.length, ...(auto ?? {}) };
 }
 
 export interface Decision {

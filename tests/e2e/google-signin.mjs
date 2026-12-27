@@ -22,6 +22,12 @@ await step("test run: one Google approval → signed in, email connected, straig
   await p.getByText("Test account wiped").waitFor();
   await p.getByRole("button", { name: "Start a test run with Google" }).click();
   await p.getByRole("heading", { name: "Tell me about your family." }).waitFor();
+  await p.getByRole("button", { name: "Type instead" }).click();
+  await p.getByLabel("Your answer").fill("I'm Morgan. Everley is in 1st grade at Frey Elementary.");
+  await p.getByRole("button", { name: "Done" }).click();
+  await p.getByRole("heading", { name: "Here's what I heard" }).waitFor();
+  assert(await p.getByRole("checkbox", { name: /Add appointments from my email too/ }).isChecked(), "appointments should be on by default with email connected");
+  await p.screenshot({ path: SHOTS + "/google-2-confirm.png", fullPage: true });
 });
 
 await step("returning parent: Google sign-in opens their existing family (no password)", async () => {
@@ -46,6 +52,18 @@ await step("new parent: Google sign-up skips the email step", async () => {
   await c.waitForURL("**/onboarding**");
   await c.getByRole("heading", { name: "Tell me about your family." }).waitFor();
   assert(!(await c.getByRole("button", { name: "Test · Start over" }).count()), "a real account must not look like a test family");
+});
+
+await step("Gmail-style address match: first.last@gmail.com account opens with firstlast@gmail.com from Google", async () => {
+  const id = uid();
+  const a = await newPhone();
+  await signUp(a, `dot.ted${id}@gmail.com`);
+  await onboard(a, { family: "Dot Family", kids: [["Mila", "1st", "Elm Elementary"]] });
+  const b = await newPhone();
+  await b.goto(`${BASE}/api/gmail/signin?fake_email=${encodeURIComponent(`DotTed${id}@gmail.com`)}`);
+  await b.waitForURL((u) => u.pathname === "/");
+  await b.goto(BASE + "/settings");
+  await b.getByText("1st · Elm Elementary").waitFor(); // same family, not a new empty account
 });
 
 await browser.close();

@@ -121,6 +121,35 @@ describe("gmail sync (fake mailbox, real database)", () => {
     expect(after!.last_success_at).not.toBeNull();
   });
 
+  it("a big first read finishes over several runs: nothing skipped, junk doesn't use up the cap", async () => {
+    const u = await newUser("bk");
+    const fam = (await u.client.rpc("create_family", { p_name: "B", p_timezone: "America/New_York", p_display_name: "P" })).data!;
+    await u.client.from("sender_rules").insert({ family_id: fam, pattern: "@school.org" });
+    const db = createAdminClient();
+    const conn = (await db.from("gmail_connections").insert({ family_id: fam, user_id: u.id, google_email: "p@gmail.com" }).select("*").single()).data!;
+    const mailbox: Record<string, { from: string; subject: string; text: string }> = {};
+    // Loose search hits that fail the exact sender check come first: they must not use up the cap.
+    for (let i = 0; i < 4; i++) mailbox[`junk${i}`] = { from: "News <news@notschool.org.example>", subject: `Newsletter ${i}`, text: "Hello" };
+    for (let i = 0; i < 5; i++) mailbox[`s${i}`] = { from: "Office <office@school.org>", subject: `Note ${i}`, text: `Bring item ${i} on Friday.` };
+    const queries: string[] = [];
+    const fake: MailProvider = {
+      async list(q) { queries.push(q); return Object.keys(mailbox); },
+      async get(id) { return { id, ...mailbox[id], date: new Date().toISOString(), attachments: [] }; },
+      async headers(id) { return { id, from: mailbox[id].from, subject: mailbox[id].subject, date: new Date().toISOString() }; },
+    };
+    const r1 = await syncConnection(db, conn, fake, { max: 3, concurrency: 3 });
+    expect(r1.created).toBe(3);
+    expect(queries[0]).toContain("newer_than:60d"); // first read looks back two months
+    let { data: c } = await db.from("gmail_connections").select("*").eq("id", conn.id).single();
+    expect(c!.last_success_at).toBeNull(); // backlog left → the window doesn't move yet
+    const r2 = await syncConnection(db, c!, fake, { max: 3 });
+    expect(r2.created).toBe(2);
+    ({ data: c } = await db.from("gmail_connections").select("*").eq("id", conn.id).single());
+    expect(c!.last_success_at).not.toBeNull(); // caught up
+    const { count } = await db.from("source_documents").select("id", { count: "exact", head: true }).eq("family_id", fam).eq("channel", "gmail");
+    expect(count).toBe(5);
+  });
+
   it("appointment search (opt-in): adds bookings, keeps no email body, skips junk", async () => {
     const u = await newUser("ap");
     const fam = (await u.client.rpc("create_family", { p_name: "A", p_timezone: "America/New_York", p_display_name: "P" })).data!;

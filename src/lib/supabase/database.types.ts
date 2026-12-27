@@ -807,6 +807,11 @@ isOneToOne: false
                            },
 "is_family_owner":
 { Args: { "fid": string }; Returns: boolean
+                           },
+"login_for_email":
+{ Args: { "p_email": string }; Returns: {
+              "email": string,"user_id": string
+            }[]
                            }
           }
           Enums: {
