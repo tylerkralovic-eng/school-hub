@@ -123,6 +123,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"calendar_feeds": {
+                  Row: {
+                    "child_ids": (string)[] | null,"created_at": string,"created_by": string | null,"family_id": string,"google_account": string | null,"id": string,"include_appointments": boolean,"include_todos": boolean,"last_fetched_at": string | null,"name": string,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "child_ids"?: (string)[] | null,"created_at"?: string,"created_by"?: string | null,"family_id": string,"google_account"?: string | null,"id"?: string,"include_appointments"?: boolean,"include_todos"?: boolean,"last_fetched_at"?: string | null,"name": string,"token"?: string
+                  }
+                  Update: {
+                    "child_ids"?: (string)[] | null,"created_at"?: string,"created_by"?: string | null,"family_id"?: string,"google_account"?: string | null,"id"?: string,"include_appointments"?: boolean,"include_todos"?: boolean,"last_fetched_at"?: string | null,"name"?: string,"token"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "calendar_feeds_family_id_fkey"
+      columns: ["family_id"]
+isOneToOne: false
+      referencedRelation: "families"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"checkin_sent": {
                   Row: {
                     "day": string,"family_id": string,"sent_at": string

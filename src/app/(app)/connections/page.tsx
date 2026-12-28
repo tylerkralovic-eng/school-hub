@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { addSenderRule, createIngestToken, deleteSenderRule, disconnectGmail, getConnectStatus, setAppointmentScan, removePlatform, revokeIngestToken, savePlatform, syncGmailNow, unlinkPhone } from "@/app/actions/connections";
-import { rotateCalendarToken } from "@/app/actions/family";
+import { createCalendarFeed, deleteCalendarFeed, resetCalendarFeed, rotateCalendarToken } from "@/app/actions/family";
+import { CalendarButtons } from "@/components/CalendarButtons";
+import { describeFeed } from "@/lib/calendar/feeds";
 import { ActionForm, ConfirmButton } from "@/components/ActionForm";
 import { ConnectSteps } from "@/components/ConnectSteps";
-import { CopyField } from "@/components/CopyField";
 import { Icon } from "@/components/Icon";
 import { SubmitButton } from "@/components/forms";
-import { Card, ChildChip, Notice, PageTitle, SectionHeader, buttonClass, inputClass } from "@/components/ui";
+import { Card, ChildChip, Notice, PageTitle, SectionHeader, inputClass } from "@/components/ui";
 import { env, features } from "@/lib/env";
 import { PLATFORMS } from "@/lib/platforms";
 import { requireFamily } from "@/lib/server/context";
@@ -31,7 +32,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
   const sp = await searchParams;
   const ctx = await requireFamily();
   const tz = ctx.family.timezone;
-  const [status, gmail, rules, phones, tokens, platforms, lastByPlatform] = await Promise.all([
+  const [status, gmail, rules, phones, tokens, platforms, lastByPlatform, feeds] = await Promise.all([
     getConnectStatus(),
     ctx.supabase.from("gmail_connections").select("*").eq("family_id", ctx.family.id),
     ctx.supabase.from("sender_rules").select("*").eq("family_id", ctx.family.id).order("created_at"),
@@ -39,6 +40,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
     ctx.supabase.from("ingest_tokens").select("*").eq("user_id", ctx.userId),
     ctx.supabase.from("family_platforms").select("*").eq("family_id", ctx.family.id),
     ctx.supabase.from("source_documents").select("platform_key, received_at").eq("family_id", ctx.family.id).not("platform_key", "is", null).order("received_at", { ascending: false }).limit(200),
+    ctx.supabase.from("calendar_feeds").select("*").eq("family_id", ctx.family.id).order("created_at"),
   ]);
   const conns = gmail.data ?? [];
   const anyGmail = conns.some((c) => c.status === "connected");
@@ -117,6 +119,75 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         </section>
       )}
 
+      <section id="calendar" className="scroll-mt-20">
+        <SectionHeader title="Calendars" />
+        <div className="space-y-3">
+          <Card className="space-y-3 p-4">
+            <div>
+              <p className="text-[16px] font-semibold text-ink">Our family calendar</p>
+              <p className="text-sm text-muted">Everything: every kid, events, to-dos and appointments.</p>
+            </div>
+            <CalendarButtons icsUrl={status.icsUrl} name="Family" />
+            {ctx.me.role === "owner" && <form action={rotateCalendarToken}><ConfirmButton message="Make a new link for the family calendar? The old one stops working everywhere it was added." className="text-xs font-semibold text-muted">Reset link</ConfirmButton></form>}
+          </Card>
+
+          {(feeds.data ?? []).map((f) => {
+            const url = `${env.appUrl()}/api/calendar/${f.token}.ics`;
+            return (
+              <Card key={f.id} className="space-y-3 p-4">
+                <div>
+                  <p className="text-[16px] font-semibold text-ink">{f.name}</p>
+                  <p className="text-sm text-muted">{describeFeed(f, ctx.children)}{f.google_account ? ` · opens in ${f.google_account}` : ""}</p>
+                  <p className="text-xs text-muted">{f.last_fetched_at ? `Calendar app last checked ${receivedLabel(f.last_fetched_at, tz)}` : "Not added to a calendar yet"}</p>
+                </div>
+                <CalendarButtons icsUrl={url} name={f.name} account={f.google_account} share />
+                <div className="flex gap-4">
+                  <form action={resetCalendarFeed}><input type="hidden" name="id" value={f.id} /><ConfirmButton message={`Make a new link for “${f.name}”? The old one stops working, so it has to be added again.`} className="text-xs font-semibold text-muted">Reset link</ConfirmButton></form>
+                  <form action={deleteCalendarFeed}><input type="hidden" name="id" value={f.id} /><ConfirmButton message={`Remove “${f.name}”? Its dates disappear from that calendar within a day.`} className="text-xs font-semibold text-rose-600">Remove</ConfirmButton></form>
+                </div>
+              </Card>
+            );
+          })}
+
+          <details className="group rounded-[16px] border border-line bg-surface">
+            <summary className="flex cursor-pointer list-none items-center justify-between p-4 text-[16px] font-semibold text-forest">
+              <span>+ Add another calendar<span className="block text-sm font-normal text-muted">For work, grandparents, a sitter…</span></span>
+            </summary>
+            <div className="border-t border-line p-4">
+              <ActionForm action={createCalendarFeed} submitLabel="Make this calendar" pendingText="Making it…" resetOnSuccess className="space-y-4">
+                <label className="block">
+                  <span className="text-sm font-medium text-ink">Name</span>
+                  <input name="name" required maxLength={60} placeholder="Work, Grandma & Grandpa…" className={inputClass} />
+                </label>
+                {ctx.children.length > 1 && (
+                  <fieldset>
+                    <legend className="text-sm font-medium text-ink">Which kids</legend>
+                    <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2">
+                      {ctx.children.map((c) => (
+                        <label key={c.id} className="flex items-center gap-2 text-[15px]"><input type="checkbox" name="kid" value={c.id} defaultChecked className="h-5 w-5 accent-forest" />{c.first_name}</label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium text-ink">Show</legend>
+                  <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked disabled className="h-5 w-5 accent-forest" />School events and days off</label>
+                  <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" name="todos" value="1" defaultChecked className="h-5 w-5 accent-forest" />To-do due dates</label>
+                  <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" name="appointments" value="1" defaultChecked className="h-5 w-5 accent-forest" />Appointments (doctor, dentist…)</label>
+                </fieldset>
+                <label className="block">
+                  <span className="text-sm font-medium text-ink">Google account to add it to <span className="font-normal text-muted">(optional)</span></span>
+                  <input name="google_account" type="email" autoComplete="off" placeholder="you@work.com" className={inputClass} />
+                  <span className="mt-1 block text-xs text-muted">If you&apos;re signed in to more than one Google account (like work), the button opens this one. For someone else&apos;s calendar, leave it blank and use Send to someone.</span>
+                </label>
+                <p className="text-xs text-muted">Nothing is sent to anyone. You get buttons to add it yourself or send it from your phone.</p>
+              </ActionForm>
+            </div>
+          </details>
+          <p className="px-1 text-xs text-muted">Each calendar has its own private link: anyone with it can see those dates, so only share it with people you trust. Google Calendar checks for changes a few times a day; iPhone about every hour.</p>
+        </div>
+      </section>
+
       <details className="group rounded-2xl border border-slate-200 bg-white">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
           Advanced settings <Icon name="chevronDown" className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-180" />
@@ -192,13 +263,6 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
               ))}
             </section>
           )}
-
-          <section className="space-y-2">
-            <h3 className="font-semibold text-slate-900">Calendar link</h3>
-            <p className="text-xs">Anyone with this link can see your family&apos;s school calendar — keep it private.</p>
-            <CopyField label="Calendar link" value={status.icsUrl} />
-            {ctx.me.role === "owner" && <form action={rotateCalendarToken}><ConfirmButton message="Create a new link? The old one stops working and you'll need to add it again." className={buttonClass.ghost}>Reset link</ConfirmButton></form>}
-          </section>
 
           <section className="space-y-2">
             <h3 className="font-semibold text-slate-900">Share from other apps</h3>

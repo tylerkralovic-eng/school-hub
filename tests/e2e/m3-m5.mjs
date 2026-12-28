@@ -137,12 +137,48 @@ await step("Shortcut key: create once, then share text via the API", async () =>
 });
 
 await step("calendar subscription feed works and is private", async () => {
-  await p1.goto(BASE + "/connections");
-  await p1.getByText("Advanced settings").click();
-  const url = await p1.getByLabel("Calendar link").inputValue();
-  const ics = await (await fetch(url.replace(process.env.APP_URL, BASE))).text();
+  await p1.goto(BASE + "/connections#calendar");
+  const cal = p1.locator("#calendar");
+  const icsOf = async (card) => {
+    const href = await card.getByRole("link", { name: "Add to Google Calendar" }).getAttribute("href");
+    const u = new URL(href);
+    assert(u.host === "calendar.google.com", "google link " + href);
+    return { url: u.searchParams.get("cid").replace(/^webcal:/, "http:"), authuser: u.searchParams.get("authuser") };
+  };
+  const family = await icsOf(cal.locator("div.rounded-\\[16px\\]").filter({ hasText: "Our family calendar" }));
+  const ics = await (await fetch(family.url.replace(new URL(family.url).origin, BASE))).text();
   assert(ics.startsWith("BEGIN:VCALENDAR"), "not ics");
   assert((await fetch(BASE + "/api/calendar/" + "0".repeat(48) + ".ics")).status === 404, "guessable");
+
+  // A second calendar for the grandparents: just Everley, no appointments, made in two taps.
+  await cal.getByText("+ Add another calendar").click();
+  await cal.getByLabel("Name").fill("Grandma & Grandpa");
+  await cal.getByLabel("Adler").uncheck();
+  await cal.getByLabel("Appointments (doctor, dentist…)").uncheck();
+  await cal.getByRole("button", { name: "Make this calendar" }).click();
+  const gp = cal.locator("div.rounded-\\[16px\\]").filter({ hasText: "Grandma & Grandpa" }).filter({ hasText: "Everley · events, to-dos" });
+  await gp.waitFor();
+  await gp.getByText("Not added to a calendar yet").waitFor();
+  const g = await icsOf(gp);
+  const gics = await (await fetch(g.url.replace(new URL(g.url).origin, BASE))).text();
+  assert(gics.includes("X-WR-CALNAME:Kral Test Family · Grandma & Grandpa"), "feed name");
+  await p1.reload();
+  await gp.getByText(/Calendar app last checked/).waitFor();
+
+  // A work calendar that opens in the work Google account.
+  await cal.getByText("+ Add another calendar").click();
+  await cal.getByLabel("Name").fill("Work");
+  await cal.getByLabel(/Google account to add it to/).fill("tyler@work.example");
+  await cal.getByRole("button", { name: "Make this calendar" }).click();
+  const work = cal.locator("div.rounded-\\[16px\\]").filter({ hasText: "opens in tyler@work.example" });
+  assert((await icsOf(work)).authuser === "tyler@work.example", "work account");
+  await p1.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/calendars.png", fullPage: true });
+
+  // Removing a calendar turns its link off.
+  p1.once("dialog", (d) => d.accept());
+  await gp.getByRole("button", { name: "Remove" }).click();
+  await gp.waitFor({ state: "detached" });
+  assert((await fetch(g.url.replace(new URL(g.url).origin, BASE))).status === 404, "removed link still works");
 });
 
 await step("daily job requires the secret, then sends digests", async () => {

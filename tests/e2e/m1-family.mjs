@@ -27,8 +27,8 @@ await step("parent 1 signs up and creates a family with 2 children at 2 schools"
   await signUp(p1, email1);
   await onboard(p1);
   await p1.getByRole("heading", { name: "Today", level: 1 }).waitFor();
-  assert(await p1.getByRole("radio", { name: /Everley/ }).isVisible(), "child filter missing");
-  assert(await p1.getByRole("radio", { name: /Adler/ }).isVisible(), "child filter missing");
+  assert(await p1.getByRole("radiogroup", { name: "Filter by child" }).getByRole("radio", { name: /Everley/ }).isVisible(), "child filter missing");
+  assert(await p1.getByRole("radiogroup", { name: "Filter by child" }).getByRole("radio", { name: /Adler/ }).isVisible(), "child filter missing");
   await p1.screenshot({ path: process.env.SHOTS + "/m1-home-empty.png", fullPage: true });
 });
 
@@ -66,7 +66,7 @@ await step("parent 2 signs up from the invite and joins the same family", async 
   await p2.getByRole("button", { name: "Join family" }).click();
   await p2.waitForURL((u) => u.pathname === "/");
   await p2.getByRole("heading", { name: "Today", level: 1 }).waitFor();
-  assert(await p2.getByRole("radio", { name: /Everley/ }).isVisible(), "parent 2 doesn't see children");
+  assert(await p2.getByRole("radiogroup", { name: "Filter by child" }).getByRole("radio", { name: /Everley/ }).isVisible(), "parent 2 doesn't see children");
 });
 
 await step("both parents are listed", async () => {

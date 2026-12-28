@@ -95,7 +95,7 @@ await step("live within seconds, with an invite link", async () => {
 });
 
 await step("the app is already loaded: kids, school dates, points, school email rule", async () => {
-  assert(await p.getByRole("radio", { name: /Everley/ }).isVisible(), "kids missing");
+  assert(await p.getByRole("radiogroup", { name: "Filter by child" }).getByRole("radio", { name: /Everley/ }).isVisible(), "kids missing");
   const inSix = new Date(Date.now() + 6 * 86400000).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).slice(0, 7);
   await p.goto(BASE + "/calendar?month=" + inSix); // the test calendar's teacher workday is 6 days out
   await p.getByText("[Test] Teacher workday – no school").first().waitFor();
@@ -131,7 +131,7 @@ await step("Morgan joins from the invite link", async () => {
   await m.getByLabel("Your first name").fill("Morgan");
   await m.getByRole("button", { name: "Join family" }).click();
   await m.waitForURL((u) => u.pathname === "/");
-  assert(await m.getByRole("radio", { name: /Adler/ }).isVisible(), "Morgan doesn't see the family");
+  assert(await m.getByRole("radiogroup", { name: "Filter by child" }).getByRole("radio", { name: /Adler/ }).isVisible(), "Morgan doesn't see the family");
 });
 
 await step("test accounts: Start over wipes the login, so the same email signs up as a new user", async () => {

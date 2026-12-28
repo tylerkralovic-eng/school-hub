@@ -258,3 +258,54 @@ export async function rotateCalendarToken() {
   await audit(ctx, "calendar.token_rotated");
   revalidatePath("/connections");
 }
+
+const FeedForm = z.object({
+  name: z.string().trim().min(1, "Give it a name, like “Work” or “Grandma & Grandpa”.").max(60),
+  google_account: z.union([z.literal(""), z.string().trim().email("That Google account doesn't look like an email address.").max(254)]),
+});
+
+/** Another calendar link (work, grandparents…), each with its own filter. Nothing is sent to anyone. */
+export async function createCalendarFeed(_: ActionState, form: FormData): Promise<ActionState> {
+  const ctx = await requireFamily();
+  const parsed = FeedForm.safeParse({ name: form.get("name") ?? "", google_account: form.get("google_account") ?? "" });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const known = new Set(ctx.children.map((c) => c.id));
+  const kids = form.getAll("kid").map(String).filter((k) => known.has(k));
+  const allKids = kids.length === 0 || kids.length === known.size;
+  const { count } = await ctx.supabase.from("calendar_feeds").select("id", { count: "exact", head: true }).eq("family_id", ctx.family.id);
+  if ((count ?? 0) >= 10) return { error: "That's the most calendars for now. Remove one first." };
+  const { data, error } = await ctx.supabase
+    .from("calendar_feeds")
+    .insert({
+      family_id: ctx.family.id,
+      name: parsed.data.name,
+      child_ids: allKids ? null : kids,
+      include_todos: form.get("todos") === "1",
+      include_appointments: form.get("appointments") === "1",
+      google_account: parsed.data.google_account || null,
+      created_by: ctx.userId,
+    })
+    .select("id")
+    .single();
+  if (error) return { error: "Couldn't add that calendar. Try again." };
+  await audit(ctx, "calendar.feed_created", data.id);
+  revalidatePath("/connections");
+  return { ok: `“${parsed.data.name}” is ready. Tap Add to Google Calendar below.` };
+}
+
+export async function deleteCalendarFeed(form: FormData) {
+  const ctx = await requireFamily();
+  const id = String(form.get("id"));
+  await ctx.supabase.from("calendar_feeds").delete().eq("id", id).eq("family_id", ctx.family.id);
+  await audit(ctx, "calendar.feed_deleted", id);
+  revalidatePath("/connections");
+}
+
+/** New link for one calendar; the old one stops working. */
+export async function resetCalendarFeed(form: FormData) {
+  const ctx = await requireFamily();
+  const id = String(form.get("id"));
+  await ctx.supabase.from("calendar_feeds").update({ token: randomBytes(24).toString("hex"), last_fetched_at: null }).eq("id", id).eq("family_id", ctx.family.id);
+  await audit(ctx, "calendar.feed_reset", id);
+  revalidatePath("/connections");
+}

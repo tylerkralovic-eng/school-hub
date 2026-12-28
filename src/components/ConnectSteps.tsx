@@ -1,4 +1,5 @@
 "use client";
+import { CalendarButtons } from "@/components/CalendarButtons";
 
 import { useEffect, useState, useTransition } from "react";
 import { getConnectStatus, startPhoneLink, type ConnectStatus } from "@/app/actions/connections";
@@ -86,9 +87,10 @@ export function ConnectSteps({ initial }: { initial: ConnectStatus }) {
         </Step>
       )}
 
-      <Step icon="calendar" title="See it in your phone's calendar">
+      <Step icon="calendar" title="See it in your calendar">
         <p>Events and due dates appear next to everything else, and stay up to date.</p>
-        <a href={s.icsUrl.replace(/^https?:/, "webcal:")} className={`${buttonClass.secondary} w-full`}>Add to my calendar</a>
+        <CalendarButtons icsUrl={s.icsUrl} name="Family" />
+        <a href="/connections#calendar" className="block text-sm font-semibold text-forest">Add it to a work or grandparent&apos;s calendar →</a>
       </Step>
     </div>
   );

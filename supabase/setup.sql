@@ -794,3 +794,57 @@ alter table public.ai_usage enable row level security;
 
 alter table public.family_members add column if not exists last_seen_at timestamptz;
 
+-- "Continue with Google": find the existing login for an email the way Gmail sees it.
+-- Gmail ignores dots and anything after "+", so first.last@gmail.com and firstlast@gmail.com
+-- are the same inbox. Exact match wins; test logins (+test…) are never matched by equivalence.
+-- Server only: no grants to anon/authenticated (it reads auth.users).
+create or replace function public.login_for_email(p_email text)
+returns table (user_id uuid, email text)
+language sql
+security definer
+set search_path = ''
+stable
+as $$
+  with target as (
+    select lower(trim(p_email)) as e,
+           split_part(lower(trim(p_email)), '@', 2) as dom
+  ), norm as (
+    select e, dom,
+           case when dom in ('gmail.com', 'googlemail.com')
+                then replace(split_part(split_part(e, '@', 1), '+', 1), '.', '') || '@gmail.com'
+                else e end as key
+    from target
+  )
+  select u.id, u.email::text
+  from auth.users u, norm
+  where lower(u.email) = norm.e
+     or (norm.dom in ('gmail.com', 'googlemail.com')
+         and split_part(lower(u.email), '@', 2) in ('gmail.com', 'googlemail.com')
+         and position('+' in split_part(lower(u.email), '@', 1)) = 0
+         and replace(split_part(lower(u.email), '@', 1), '.', '') || '@gmail.com' = norm.key)
+  order by (lower(u.email) = norm.e) desc, u.created_at asc
+  limit 1
+$$;
+
+revoke all on function public.login_for_email(text) from public, anon, authenticated;
+grant execute on function public.login_for_email(text) to service_role;
+
+-- More than one calendar: a work calendar, the grandparents' calendar… each its own private
+-- link (the unguessable token is the credential, like families.calendar_token) and its own filter.
+create table public.calendar_feeds (
+  id uuid primary key default gen_random_uuid(),
+  family_id uuid not null references public.families(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 60),
+  token text not null unique default encode(gen_random_bytes(24), 'hex'),
+  child_ids uuid[],                       -- null = every kid (and family-wide dates)
+  include_todos boolean not null default true,
+  include_appointments boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  last_fetched_at timestamptz             -- when a calendar app last picked it up
+);
+create index calendar_feeds_family on public.calendar_feeds(family_id);
+alter table public.calendar_feeds enable row level security;
+create policy calendar_feeds_all on public.calendar_feeds for all
+  using (public.is_family_member(family_id)) with check (public.is_family_member(family_id));
+
